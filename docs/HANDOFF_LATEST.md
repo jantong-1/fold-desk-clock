@@ -6,79 +6,99 @@
 
 ## Last Session Goal
 
-Build and QA the first plain browser web preview for Fold Desk Clock.
+Create the first installable Android debug APK for Samsung Fold6 testing.
 
 ## Completed
 
-- Created a static Windows-browser preview under `web-preview/`.
-- Implemented the big Apple StandBy-style digital clock page.
-- Implemented the analog clock plus full current-month calendar page.
-- Implemented countdown setup with quick durations, `-5` / `+5`, start, and cancel controls.
-- Implemented focus countdown with ticking timer, pause/resume, end, completion, repeat, and return actions.
-- Added keyboard support for ArrowLeft/ArrowRight, Space, and Escape.
-- Added a Windows launch script.
-- QA fixed calendar clipping/control overlap.
-- QA made the focus progress bar more visible.
-- Verified browser console has no JavaScript errors.
+- Prepared a portable no-sudo Android build environment under `/mnt/d/Project/.agent-cache/fold-desk-clock-build`.
+- Created a minimal native Android Java project under `android-app/`.
+- Implemented first APK UI with:
+  - Big Apple StandBy-style digital clock page.
+  - Analog clock + full current-month calendar page.
+  - Countdown setup overlay with 5/15/25/45/60 min presets and -5/+5.
+  - Focus countdown page with pause/end and progress bar.
+- Forced landscape orientation.
+- Kept screen awake while app is open.
+- Added build scripts:
+  - `build-apk.sh`
+  - `build-apk-win.bat`
+- Built debug APK successfully.
 
 ## Modified Files
 
-- `web-preview/index.html`
-- `web-preview/styles.css`
-- `web-preview/app.js`
-- `preview-win.bat`
+- `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
+- `android-app/settings.gradle`
+- `android-app/build.gradle`
+- `android-app/app/build.gradle`
+- `android-app/app/src/main/AndroidManifest.xml`
+- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
+- `android-app/app/src/main/res/values/strings.xml`
+- `android-app/app/src/main/res/values/colors.xml`
+- `android-app/app/src/main/res/values/styles.xml`
+- `android-app/README.md`
+- `build-apk.sh`
+- `build-apk-win.bat`
 
-## Preview Instructions
+## APK Output
 
-From Windows, double click:
+Windows path:
 
-- `D:\Project\fold-desk-clock\preview-win.bat`
-
-Or open directly:
-
-- `D:\Project\fold-desk-clock\web-preview\index.html`
+- `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk`
 
 WSL path:
 
-- `/mnt/d/Project/fold-desk-clock/web-preview/index.html`
+- `/mnt/d/Project/fold-desk-clock/dist/FoldDeskClock-debug.apk`
+
+Source build output:
+
+- `/mnt/d/Project/fold-desk-clock/android-app/app/build/outputs/apk/debug/app-debug.apk`
+
+## Build Command
+
+From WSL project root:
+
+```bash
+./build-apk.sh
+```
+
+From Windows:
+
+- Double click `D:\Project\fold-desk-clock\build-apk-win.bat`
 
 ## Checks Run
 
-- `test -f web-preview/index.html && test -f web-preview/styles.css && test -f web-preview/app.js && test -f preview-win.bat && test -f docs/11_dev_log.md && test -f docs/HANDOFF_LATEST.md`
-- `node --check web-preview/app.js`
-- `rg -n "(href=\"|src=\")" web-preview/index.html`
-- Hermes verification: required files and local refs exist.
-- Browser visual QA: digital clock page screenshot OK.
-- Browser visual QA: calendar page OK after CSS fix, no clipping/overlap.
-- Browser visual QA: countdown setup panel OK.
-- Browser visual QA: focus countdown OK, progress bar visible.
-- Browser console: no JavaScript errors.
-
-## Screenshot Evidence
-
-- Digital clock page: `/home/janwsl/.hermes/cache/screenshots/browser_screenshot_68220977634f41c1b3a5b5da3ed617d9.png`
-- Calendar page after fix: `/home/janwsl/.hermes/cache/screenshots/browser_screenshot_abb1d7f3941448e39e6921078bc166c6.png`
-- Countdown setup panel: `/home/janwsl/.hermes/cache/screenshots/browser_screenshot_4c71b2cb11384f25bf74dfd739588609.png`
-- Focus countdown after progress-bar fix: `/home/janwsl/.hermes/cache/screenshots/browser_screenshot_a6e6b335d2d942ee9b65194978d95560.png`
+- `./build-apk.sh` — BUILD SUCCESSFUL.
+- Verified `dist/FoldDeskClock-debug.apk` exists and is non-zero size.
+- Verified `android-app/app/build/outputs/apk/debug/app-debug.apk` exists.
+- `apksigner verify --print-certs dist/FoldDeskClock-debug.apk` — signed with Android debug certificate.
+- `aapt dump badging dist/FoldDeskClock-debug.apk` confirmed:
+  - package `com.ybblh2.folddeskclock`
+  - versionName `0.1.0`
+  - min SDK 26
+  - target SDK 35
+  - launchable activity `com.ybblh2.folddeskclock.MainActivity`
+- SHA256: `146f57aeea0aa0e70d78355e9b3b4606c758ab0826dd2982aae6bc21ca921420`
 
 ## Git
 
 - Branch: `main`
-- Initial commit: `c0b9da2 chore: initialize fold desk clock project`
-- Preview commit: current `HEAD` is `feat: add browser preview MVP`; verify with `git log --oneline -1`.
-- Working tree: clean after committing this handoff update if no later changes exist.
+- Browser preview commit: current history contains `feat: add browser preview MVP`.
+- Android APK source changes pending commit at time of handoff update.
+- APK file itself is under ignored `dist/` output and should generally not be committed unless explicitly requested.
 
 ## Open Issues
 
-- Visual tuning may still be needed after user reviews on Windows browser and later Fold6 real device.
-- Weather and alarm are static placeholders by MVP design.
-- This is still a browser preview only; Android native implementation is intentionally not started.
+- This is a first installable MVP APK for visual/interaction testing only.
+- UI is implemented as a custom Canvas view; visual fidelity likely needs tuning on the actual Fold6 screen.
+- No system Focus/Do Not Disturb or sound restoration yet.
+- No weather/real alarm integration yet.
+- APK has no custom launcher icon yet.
 
 ## Next Recommended Task
 
-Ask the user to open `D:\Project\fold-desk-clock\preview-win.bat` on Windows and review the first preview. Collect specific UI/interaction adjustments for the next scoped Codex task.
+Install `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk` on the Samsung Fold6, test landscape/outer-screen behavior, and report visual issues for the next scoped adjustment round.
 
 ## New Session Startup Instruction
 

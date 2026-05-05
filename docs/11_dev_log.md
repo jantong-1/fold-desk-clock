@@ -20,3 +20,12 @@
 - Fixed calendar page clipping by reducing calendar scale/spacing and moving preview controls to the top-right.
 - Increased focus progress bar visibility after QA noted it was too subtle.
 - Confirmed browser console has no JavaScript errors.
+
+## 2026-05-06 CST — Android debug APK MVP built
+
+- Prepared a portable no-sudo build environment under `/mnt/d/Project/.agent-cache/fold-desk-clock-build` with JDK 17, Gradle 8.7, and Android SDK 35.
+- Created a minimal native Java Android project under `android-app/` using a custom Canvas `View`.
+- Implemented landscape fullscreen/keep-awake behavior, big digital clock, analog clock + month calendar, countdown setup, and focus countdown.
+- Added `build-apk.sh` and `build-apk-win.bat`.
+- Built and verified debug APK at `dist/FoldDeskClock-debug.apk`.
+- APK package: `com.ybblh2.folddeskclock`, version `0.1.0`, min SDK 26, target SDK 35.

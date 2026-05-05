@@ -1,0 +1,308 @@
+package com.ybblh2.folddeskclock;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private DeskClockView deskClockView;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        hideSystemUi();
+        deskClockView = new DeskClockView(this);
+        setContentView(deskClockView);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemUi();
+    }
+
+    private void hideSystemUi() {
+        View decor = getWindow().getDecorView();
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = decor.getWindowInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
+    }
+
+    static class DeskClockView extends View {
+        private static final int BG = Color.rgb(5, 5, 5);
+        private static final int INK = Color.rgb(247, 247, 242);
+        private static final int MUTED = Color.argb(150, 247, 247, 242);
+        private static final int GREEN = Color.rgb(184, 233, 134);
+        private static final int RED = Color.rgb(255, 69, 58);
+        private static final int ORANGE = Color.rgb(255, 159, 10);
+
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Runnable ticker = new Runnable() {
+            @Override public void run() {
+                tickFocus();
+                invalidate();
+                handler.postDelayed(this, 1000);
+            }
+        };
+
+        private int page = 0; // 0 digital, 1 calendar, 2 focus
+        private boolean setupOpen = false;
+        private int selectedMinutes = 25;
+        private int focusTotalSeconds = 25 * 60;
+        private int focusRemainingSeconds = 25 * 60;
+        private boolean focusing = false;
+        private boolean paused = false;
+        private boolean completed = false;
+
+        private final RectF btnClock = new RectF();
+        private final RectF btnCalendar = new RectF();
+        private final RectF btnFocus = new RectF();
+        private final RectF setupPanel = new RectF();
+        private final RectF[] durationBtns = new RectF[5];
+        private final int[] durationVals = {5, 15, 25, 45, 60};
+        private final RectF minusBtn = new RectF();
+        private final RectF plusBtn = new RectF();
+        private final RectF startBtn = new RectF();
+        private final RectF cancelBtn = new RectF();
+        private final RectF pauseBtn = new RectF();
+        private final RectF endBtn = new RectF();
+
+        DeskClockView(Context context) {
+            super(context);
+            setBackgroundColor(BG);
+            setFocusable(true);
+            for (int i = 0; i < durationBtns.length; i++) durationBtns[i] = new RectF();
+            handler.post(ticker);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            handler.removeCallbacks(ticker);
+            super.onDetachedFromWindow();
+        }
+
+        private void tickFocus() {
+            if (focusing && !paused && !completed && focusRemainingSeconds > 0) {
+                focusRemainingSeconds--;
+                if (focusRemainingSeconds == 0) {
+                    completed = true;
+                    paused = true;
+                }
+            }
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            c.drawColor(BG);
+            if (page == 1) drawCalendarPage(c); else if (page == 2) drawFocusPage(c); else drawDigitalPage(c);
+            drawControls(c);
+            if (setupOpen) drawSetup(c);
+        }
+
+        private void drawDigitalPage(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            LocalTime now = LocalTime.now();
+            String time = now.format(DateTimeFormatter.ofPattern("H:mm"));
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setFakeBoldText(false);
+            p.setColor(MUTED);
+            p.setTextSize(h * 0.055f);
+            c.drawText("桌面时钟", w * 0.075f, h * 0.20f, p);
+
+            p.setColor(GREEN);
+            p.setFakeBoldText(true);
+            p.setTextSize(h * 0.58f);
+            c.drawText(time, w * 0.07f, h * 0.72f, p);
+            p.setFakeBoldText(false);
+
+            LocalDate d = LocalDate.now();
+            float sx = w * 0.77f;
+            p.setColor(MUTED);
+            p.setTextSize(h * 0.045f);
+            c.drawText("日期", sx, h * 0.28f, p);
+            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.085f);
+            c.drawText(weekday(d) + " " + d.getMonthValue() + "/" + d.getDayOfMonth(), sx, h * 0.38f, p);
+            p.setFakeBoldText(false); p.setColor(MUTED); p.setTextSize(h * 0.045f);
+            c.drawText("天气", sx, h * 0.53f, p);
+            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.08f);
+            c.drawText("24° 晴", sx, h * 0.63f, p);
+            p.setFakeBoldText(false); p.setColor(MUTED); p.setTextSize(h * 0.045f);
+            c.drawText("闹钟", sx, h * 0.76f, p);
+            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.075f);
+            c.drawText("6:30", sx, h * 0.86f, p);
+            p.setFakeBoldText(false);
+        }
+
+        private void drawCalendarPage(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            float cx = w * 0.28f, cy = h * 0.52f, r = Math.min(w, h) * 0.31f;
+            drawAnalogClock(c, cx, cy, r);
+            drawMonthCalendar(c, w * 0.57f, h * 0.17f, w * 0.34f, h * 0.68f);
+        }
+
+        private void drawAnalogClock(Canvas c, float cx, float cy, float r) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * 0.012f); p.setColor(Color.argb(210, 255, 255, 255));
+            c.drawCircle(cx, cy, r, p);
+            for (int i = 0; i < 60; i++) {
+                double a = Math.toRadians(i * 6 - 90);
+                float inner = r * (i % 5 == 0 ? 0.86f : 0.92f);
+                p.setStrokeWidth(i % 5 == 0 ? r * 0.015f : r * 0.006f);
+                c.drawLine(cx + (float)Math.cos(a) * inner, cy + (float)Math.sin(a) * inner,
+                        cx + (float)Math.cos(a) * r, cy + (float)Math.sin(a) * r, p);
+            }
+            p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(true); p.setColor(INK); p.setTextSize(r * 0.18f);
+            String[] nums = {"12", "3", "6", "9"};
+            float[][] pos = {{cx, cy-r*0.68f},{cx+r*0.68f,cy+r*0.06f},{cx,cy+r*0.78f},{cx-r*0.68f,cy+r*0.06f}};
+            for (int i=0;i<4;i++) c.drawText(nums[i], pos[i][0], pos[i][1], p);
+            p.setFakeBoldText(false);
+            LocalTime t = LocalTime.now();
+            float hour = (t.getHour()%12 + t.getMinute()/60f) * 30f;
+            float min = (t.getMinute()+t.getSecond()/60f) * 6f;
+            float sec = t.getSecond()*6f;
+            drawHand(c, cx, cy, r*0.45f, hour, INK, r*0.035f);
+            drawHand(c, cx, cy, r*0.68f, min, INK, r*0.025f);
+            drawHand(c, cx, cy, r*0.78f, sec, ORANGE, r*0.009f);
+            p.setStyle(Paint.Style.FILL); p.setColor(ORANGE); c.drawCircle(cx, cy, r*0.035f, p);
+        }
+
+        private void drawHand(Canvas c, float cx, float cy, float len, float deg, int color, float sw) {
+            double a = Math.toRadians(deg - 90);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(sw); p.setColor(color);
+            c.drawLine(cx, cy, cx + (float)Math.cos(a)*len, cy + (float)Math.sin(a)*len, p);
+            p.setStrokeCap(Paint.Cap.BUTT); p.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawMonthCalendar(Canvas c, float x, float y, float w, float h) {
+            LocalDate today = LocalDate.now();
+            YearMonth ym = YearMonth.from(today);
+            p.setTextAlign(Paint.Align.LEFT); p.setColor(RED); p.setFakeBoldText(true); p.setTextSize(h*0.12f);
+            c.drawText(ym.getMonthValue()+"月", x, y, p);
+            p.setFakeBoldText(false); p.setTextAlign(Paint.Align.CENTER);
+            String[] weeks = {"日","一","二","三","四","五","六"};
+            float cellW = w/7f, rowH = h/7.2f;
+            p.setTextSize(h*0.052f); p.setColor(MUTED);
+            for (int i=0;i<7;i++) c.drawText(weeks[i], x+cellW*(i+0.5f), y+rowH*0.95f, p);
+            int firstDow = ym.atDay(1).getDayOfWeek().getValue() % 7;
+            int days = ym.lengthOfMonth();
+            p.setTextSize(h*0.06f);
+            for (int day=1; day<=days; day++) {
+                int idx = firstDow + day - 1;
+                int col = idx % 7, row = idx / 7;
+                float cx = x + cellW*(col+0.5f), cy = y + rowH*(row+1.75f);
+                if (day == today.getDayOfMonth()) { p.setColor(RED); c.drawCircle(cx, cy-rowH*0.18f, Math.min(cellW,rowH)*0.31f, p); p.setColor(Color.WHITE); p.setFakeBoldText(true); }
+                else { p.setColor(Color.argb(220,255,255,255)); p.setFakeBoldText(false); }
+                c.drawText(String.valueOf(day), cx, cy, p);
+            }
+            p.setFakeBoldText(false);
+        }
+
+        private void drawFocusPage(Canvas c) {
+            float w=getWidth(), h=getHeight();
+            p.setTextAlign(Paint.Align.CENTER); p.setColor(MUTED); p.setTextSize(h*0.055f);
+            String status = completed ? "专注完成" : paused ? "已暂停" : "专注中";
+            c.drawText(status, w/2f, h*0.22f, p);
+            p.setColor(GREEN); p.setFakeBoldText(true); p.setTextSize(h*0.55f);
+            c.drawText(formatSeconds(focusRemainingSeconds), w/2f, h*0.63f, p);
+            p.setFakeBoldText(false);
+            float barW=w*0.62f, barH=h*0.025f, bx=(w-barW)/2f, by=h*0.72f;
+            p.setColor(Color.argb(60,255,255,255)); c.drawRoundRect(new RectF(bx,by,bx+barW,by+barH), barH, barH, p);
+            float frac = focusTotalSeconds <= 0 ? 0 : (float)focusRemainingSeconds / focusTotalSeconds;
+            p.setColor(GREEN); c.drawRoundRect(new RectF(bx,by,bx+barW*frac,by+barH), barH, barH, p);
+            pauseBtn.set(w*0.38f,h*0.80f,w*0.49f,h*0.91f); endBtn.set(w*0.51f,h*0.80f,w*0.62f,h*0.91f);
+            drawPill(c,pauseBtn, paused ? "继续" : "暂停", false); drawPill(c,endBtn,"结束", false);
+        }
+
+        private void drawControls(Canvas c) {
+            float w=getWidth(), h=getHeight(), bw=h*0.12f, bh=h*0.10f, gap=h*0.02f;
+            float right=w-h*0.05f, top=h*0.05f;
+            btnClock.set(right-bw*3-gap*2, top, right-bw*2-gap*2, top+bh);
+            btnCalendar.set(right-bw*2-gap, top, right-bw-gap, top+bh);
+            btnFocus.set(right-bw, top, right, top+bh);
+            drawPill(c, btnClock, "时", page==0); drawPill(c, btnCalendar, "月", page==1); drawPill(c, btnFocus, "专注", page==2 || setupOpen);
+        }
+
+        private void drawSetup(Canvas c) {
+            float w=getWidth(), h=getHeight();
+            p.setColor(Color.argb(185,0,0,0)); c.drawRect(0,0,w,h,p);
+            setupPanel.set(w*0.27f,h*0.12f,w*0.73f,h*0.88f);
+            p.setColor(Color.rgb(26,26,26)); c.drawRoundRect(setupPanel, 32,32,p);
+            p.setTextAlign(Paint.Align.CENTER); p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h*0.075f);
+            c.drawText("专注倒计时", w/2f, h*0.25f, p);
+            p.setColor(GREEN); p.setTextSize(h*0.18f); c.drawText(selectedMinutes + ":00", w/2f, h*0.43f, p);
+            p.setFakeBoldText(false);
+            float y=h*0.51f, bw=w*0.065f, bh=h*0.085f, startX=w/2f - (bw*5+h*0.015f*4)/2f;
+            for(int i=0;i<5;i++){ durationBtns[i].set(startX+i*(bw+h*0.015f), y, startX+i*(bw+h*0.015f)+bw, y+bh); drawPill(c,durationBtns[i],String.valueOf(durationVals[i]), selectedMinutes==durationVals[i]); }
+            minusBtn.set(w*0.39f,h*0.63f,w*0.47f,h*0.72f); plusBtn.set(w*0.53f,h*0.63f,w*0.61f,h*0.72f);
+            drawPill(c, minusBtn, "-5", false); drawPill(c, plusBtn, "+5", false);
+            startBtn.set(w*0.38f,h*0.76f,w*0.50f,h*0.86f); cancelBtn.set(w*0.52f,h*0.76f,w*0.62f,h*0.86f);
+            drawPill(c,startBtn,"开始专注",true); drawPill(c,cancelBtn,"取消",false);
+        }
+
+        private void drawPill(Canvas c, RectF r, String text, boolean active) {
+            p.setStyle(Paint.Style.FILL); p.setColor(active ? Color.argb(78,184,233,134) : Color.argb(34,255,255,255)); c.drawRoundRect(r, r.height()/2f, r.height()/2f, p);
+            p.setColor(active ? GREEN : INK); p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(true); p.setTextSize(Math.min(r.height()*0.42f, r.width()*0.28f));
+            Paint.FontMetrics fm=p.getFontMetrics(); c.drawText(text, r.centerX(), r.centerY()-(fm.ascent+fm.descent)/2f, p); p.setFakeBoldText(false);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getAction()!=MotionEvent.ACTION_UP) return true;
+            float x=e.getX(), y=e.getY();
+            if (setupOpen) {
+                for(int i=0;i<durationBtns.length;i++) if(durationBtns[i].contains(x,y)){ selectedMinutes=durationVals[i]; invalidate(); return true; }
+                if(minusBtn.contains(x,y)){ selectedMinutes=Math.max(5, selectedMinutes-5); invalidate(); return true; }
+                if(plusBtn.contains(x,y)){ selectedMinutes=Math.min(180, selectedMinutes+5); invalidate(); return true; }
+                if(startBtn.contains(x,y)){ startFocus(); return true; }
+                if(cancelBtn.contains(x,y)){ setupOpen=false; invalidate(); return true; }
+                return true;
+            }
+            if (btnClock.contains(x,y)) { page=0; invalidate(); return true; }
+            if (btnCalendar.contains(x,y)) { page=1; invalidate(); return true; }
+            if (btnFocus.contains(x,y)) { setupOpen=true; invalidate(); return true; }
+            if (page==2) {
+                if (pauseBtn.contains(x,y)) { if(completed) startFocus(); else paused=!paused; invalidate(); return true; }
+                if (endBtn.contains(x,y)) { focusing=false; completed=false; paused=false; page=0; invalidate(); return true; }
+            }
+            return true;
+        }
+
+        private void startFocus(){ focusTotalSeconds=selectedMinutes*60; focusRemainingSeconds=focusTotalSeconds; focusing=true; paused=false; completed=false; setupOpen=false; page=2; invalidate(); }
+        private String formatSeconds(int s){ return String.format(Locale.CHINA, "%02d:%02d", s/60, s%60); }
+        private String weekday(LocalDate d){ String[] w={"周一","周二","周三","周四","周五","周六","周日"}; return w[d.getDayOfWeek().getValue()-1]; }
+    }
+}
