@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs/temp
+*.log
+tmp/
+.cache/
+
+# Build outputs
+node_modules/
+dist/
+build/
+.gradle/
