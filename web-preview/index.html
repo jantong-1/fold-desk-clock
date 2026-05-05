@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fold Desk Clock Preview</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="preview-shell" aria-label="Fold Desk Clock browser preview">
+      <div class="device-frame">
+        <section class="screen" aria-live="polite">
+          <div class="display-page digital-page is-active" data-page="digital">
+            <div class="time-area">
+              <div class="clock-status" id="digitalStatus">桌面时钟</div>
+              <div class="hero-time" id="digitalTime">00:00</div>
+            </div>
+            <aside class="side-info" aria-label="clock details">
+              <div>
+                <span class="info-label">日期</span>
+                <strong id="dateLabel">周一 1</strong>
+              </div>
+              <div>
+                <span class="info-label">天气</span>
+                <strong>24° 晴</strong>
+              </div>
+              <div>
+                <span class="info-label">闹钟</span>
+                <strong>6:30</strong>
+              </div>
+            </aside>
+          </div>
+
+          <div class="display-page calendar-page" data-page="calendar">
+            <div class="analog-wrap">
+              <div class="analog-clock" id="analogClock" aria-label="analog clock">
+                <div class="clock-number n12">12</div>
+                <div class="clock-number n3">3</div>
+                <div class="clock-number n6">6</div>
+                <div class="clock-number n9">9</div>
+                <div class="hand hour-hand" id="hourHand"></div>
+                <div class="hand minute-hand" id="minuteHand"></div>
+                <div class="hand second-hand" id="secondHand"></div>
+                <div class="center-cap"></div>
+              </div>
+            </div>
+            <section class="month-panel" aria-label="current month calendar">
+              <h1 id="monthTitle">1月</h1>
+              <div class="weekday-row" aria-hidden="true">
+                <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+              </div>
+              <div class="calendar-grid" id="calendarGrid"></div>
+            </section>
+          </div>
+
+          <div class="display-page focus-page" data-page="focus">
+            <div class="focus-status" id="focusStatus">专注中</div>
+            <div class="focus-time" id="focusTime">25:00</div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="focusProgress"></div>
+            </div>
+            <div class="focus-actions">
+              <button class="ghost-button" type="button" id="pauseButton">暂停</button>
+              <button class="ghost-button" type="button" id="endButton">结束</button>
+            </div>
+          </div>
+
+          <div class="completion-panel" id="completionPanel" hidden>
+            <div class="completion-card">
+              <p>专注完成</p>
+              <strong>00:00</strong>
+              <div class="completion-actions">
+                <button class="primary-button" type="button" id="repeatButton">再来一次</button>
+                <button class="ghost-button" type="button" id="returnButton">返回时钟</button>
+              </div>
+            </div>
+          </div>
+
+          <nav class="display-controls" aria-label="preview controls">
+            <button class="icon-button is-active" type="button" id="digitalButton" aria-label="数字时钟">时</button>
+            <button class="icon-button" type="button" id="calendarButton" aria-label="日历时钟">月</button>
+            <button class="setup-button" type="button" id="openSetupButton">专注</button>
+          </nav>
+
+          <section class="setup-overlay" id="setupOverlay" aria-label="countdown setup" hidden>
+            <div class="setup-panel">
+              <div class="panel-header">
+                <h2>专注倒计时</h2>
+                <button class="close-button" type="button" id="closeSetupButton" aria-label="关闭">×</button>
+              </div>
+              <div class="selected-duration" id="selectedDuration">25:00</div>
+              <div class="quick-durations" id="quickDurations" aria-label="quick durations">
+                <button type="button" data-minutes="5">5</button>
+                <button type="button" data-minutes="15">15</button>
+                <button class="is-selected" type="button" data-minutes="25">25</button>
+                <button type="button" data-minutes="45">45</button>
+                <button type="button" data-minutes="60">60</button>
+              </div>
+              <div class="adjust-row">
+                <button type="button" id="minusFive">-5</button>
+                <button type="button" id="plusFive">+5</button>
+              </div>
+              <div class="panel-actions">
+                <button class="primary-button" type="button" id="startFocusButton">开始专注</button>
+                <button class="ghost-button" type="button" id="cancelSetupButton">取消</button>
+              </div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
