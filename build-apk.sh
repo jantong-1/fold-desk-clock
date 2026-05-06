@@ -2,14 +2,15 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLCHAIN_DIR="${FOLD_DESK_CLOCK_TOOLCHAIN_DIR:-$HOME/workspace/.agent-cache/fold-desk-clock-build}"
 
-export JAVA_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/jdk-17
-export ANDROID_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/android-sdk
+export JAVA_HOME="$TOOLCHAIN_DIR/jdk-17"
+export ANDROID_HOME="$TOOLCHAIN_DIR/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export GRADLE_USER_HOME=/tmp/fold-desk-clock-gradle-home
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:/mnt/d/Project/.agent-cache/fold-desk-clock-build/gradle-8.7/bin:$PATH"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:$TOOLCHAIN_DIR/gradle-8.7/bin:$PATH"
 
-GRADLE=/mnt/d/Project/.agent-cache/fold-desk-clock-build/gradle-8.7/bin/gradle
+GRADLE="$TOOLCHAIN_DIR/gradle-8.7/bin/gradle"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
 APP_DIR="$ROOT_DIR/android-app/app"
 FALLBACK_DIR="$APP_DIR/build/manual-fallback"

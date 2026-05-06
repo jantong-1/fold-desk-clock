@@ -1,4 +1,4 @@
 @echo off
 setlocal
-wsl bash -lc "cd /mnt/d/Project/fold-desk-clock && ./build-apk.sh"
+wsl bash -lc "cd /home/janwsl/workspace/fold-desk-clock && ./build-apk.sh"
 pause

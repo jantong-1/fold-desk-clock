@@ -2,39 +2,64 @@
 
 ## Last Updated
 
-2026-05-06 08:18 CST
+2026-05-06 08:58 CST
 
 ## Last Session Goal
 
-Update the Android native main digital clock page to show seconds and enlarge/reposition the green time area to better fill the left main content region from the screenshot red-box intent.
+Move the active Fold Desk Clock workflow to the WSL-local project path and add sensor-based landscape rotation so the app works when the Fold6 is flipped into tent mode.
+
+## Active Project Path
+
+WSL path:
+
+- `/home/janwsl/workspace/fold-desk-clock`
+
+Windows UNC access path if needed for manual file access:
+
+- `\\wsl.localhost\Ubuntu_Restore\home\janwsl\workspace\fold-desk-clock`
+
+Ongoing build/development workflow should use the WSL path above. Do not use the old Windows-mounted project path for new work.
 
 ## Completed
 
-- Updated `drawDigitalPage(Canvas c)` in `MainActivity.java` to display time with seconds using `H:mm:ss`.
-- Moved the time start position further left and lowered the baseline to better occupy the main clock area.
-- Added measured text sizing so the longer seconds string fits inside the left content area before the right-side info column.
-- Kept the right-side date/weather/alarm column anchored at `w * 0.77f`.
-- Kept page switching, setup, calendar, and focus behavior unchanged.
+- Confirmed the active repository root is `/home/janwsl/workspace/fold-desk-clock`.
+- Confirmed Git repository is intact on branch `main`.
+- Updated `build-apk.sh` to use WSL-local toolchain cache by default:
+  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/jdk-17`
+  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/gradle-8.7`
+  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/android-sdk`
+- Installed/verified the WSL-local Android build toolchain without relying on the old Windows-mounted cache.
+- Updated `MainActivity` from fixed landscape:
+  - `ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE`
+  to sensor landscape:
+  - `ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE`
+- Updated manifest activity orientation from:
+  - `android:screenOrientation="landscape"`
+  to:
+  - `android:screenOrientation="sensorLandscape"`
+- Kept the app landscape-only while allowing reverse landscape for inverted/tent-mode use.
+- Kept fullscreen, immersive UI, and keep-screen-on behavior unchanged.
 
 ## Modified Files
 
 - `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
+- `android-app/app/src/main/AndroidManifest.xml`
+- `build-apk.sh`
+- `build-apk-win.bat`
+- `docs/AI_STATE.md`
+- `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
 
 ## APK Output
 
-Windows path:
-
-- `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk`
-
 WSL path:
 
-- `/mnt/d/Project/fold-desk-clock/dist/FoldDeskClock-debug.apk`
+- `/home/janwsl/workspace/fold-desk-clock/dist/FoldDeskClock-debug.apk`
 
 Source build output:
 
-- `/mnt/d/Project/fold-desk-clock/android-app/app/build/outputs/apk/debug/app-debug.apk`
+- `/home/janwsl/workspace/fold-desk-clock/android-app/app/build/outputs/apk/debug/app-debug.apk`
 
 Current size:
 
@@ -42,46 +67,44 @@ Current size:
 
 SHA256:
 
-- `4be0988b2b1b7a2aef82d84d057d0764f4ef52a740ee39bab64a9848bd5202a2`
+- `50c55d2d2ba00f9d6977e5430ebd3c995a6d8a316ca35f2b275b17aa92515854`
 
 ## Build Command
 
 From WSL project root:
 
 ```bash
+cd /home/janwsl/workspace/fold-desk-clock
 ./build-apk.sh
 ```
 
-From Windows:
-
-- Double click `D:\Project\fold-desk-clock\build-apk-win.bat`
-
 ## Checks Run
 
-- `./build-apk.sh` — BUILD SUCCESSFUL via the standard Android Gradle Plugin path outside the Codex sandbox.
+- `pwd` — confirmed `/home/janwsl/workspace/fold-desk-clock`.
+- `git status --short --branch` — branch `main`; working tree has the current uncommitted task changes.
+- `./build-apk.sh` — BUILD SUCCESSFUL via the standard Android Gradle Plugin path using WSL-local toolchain cache.
 - `ls -lh dist/FoldDeskClock-debug.apk android-app/app/build/outputs/apk/debug/app-debug.apk` — both outputs exist and are 19 KB.
 - `apksigner verify --verbose --print-certs dist/FoldDeskClock-debug.apk` — verifies with v2/v3 signatures.
-- `aapt dump badging dist/FoldDeskClock-debug.apk` — confirms package `com.ybblh2.folddeskclock` and launcher activity `com.ybblh2.folddeskclock.MainActivity`.
+- `aapt dump badging dist/FoldDeskClock-debug.apk` — confirms package `com.ybblh2.folddeskclock`, launcher `com.ybblh2.folddeskclock.MainActivity`, and landscape feature.
 - `zipalign -c -p 4 dist/FoldDeskClock-debug.apk` — passed.
 
-## Device Install
+## Device Install / Tent-Mode Verification
 
 - Not verified locally because no Android device is connected to this WSL environment.
+- User should install the new APK on Samsung Fold6, open the app, then flip the phone into inverted tent mode.
+- Expected behavior: the app remains landscape but rotates 180 degrees to match the physical orientation.
 
 ## Open Issues
 
-- Visual confirmation on the Samsung Galaxy Z Fold6 is still needed to confirm the enlarged seconds display matches the screenshot red-box intent on the real outer screen.
-
-## Next Recommended Task
-
-Install `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk` on the Samsung Fold6 and check the main digital page in landscape outer-screen use. If the time still feels too small or too close to the right info column, capture a fresh screenshot for the next scoped visual adjustment.
+- Physical Fold6 tent-mode verification pending.
+- GitHub push/sync remains blocked until GitHub authentication is configured in WSL.
 
 ## New Session Startup Instruction
 
 Read only:
-1. AGENTS.md
-2. docs/AI_STATE.md
-3. docs/current_task.md
-4. docs/HANDOFF_LATEST.md
+1. `AGENTS.md`
+2. `docs/AI_STATE.md`
+3. `docs/current_task.md`
+4. `docs/HANDOFF_LATEST.md`
 
 Do not read other docs unless `docs/current_task.md` explicitly requires them.

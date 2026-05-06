@@ -51,3 +51,16 @@
 - Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock` and launcher activity `com.ybblh2.folddeskclock.MainActivity`.
 - Verified `zipalign -c -p 4` passes.
 - APK SHA256: `4be0988b2b1b7a2aef82d84d057d0764f4ef52a740ee39bab64a9848bd5202a2`.
+
+## 2026-05-06 CST — WSL-local project move and sensor landscape rotation
+
+- Confirmed active project root is `/home/janwsl/workspace/fold-desk-clock`; ongoing workflow is now WSL-local instead of the old Windows-mounted project directory.
+- Installed/verified the Android build toolchain in WSL-local cache `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build` and updated `build-apk.sh` to use that cache by default.
+- Updated `MainActivity` from fixed `SCREEN_ORIENTATION_LANDSCAPE` to `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`.
+- Updated `AndroidManifest.xml` from `android:screenOrientation="landscape"` to `android:screenOrientation="sensorLandscape"`.
+- This keeps the app landscape-only while allowing normal landscape/reverse-landscape rotation for inverted tent-mode use.
+- Kept fullscreen, immersive UI, and `FLAG_KEEP_SCREEN_ON` behavior unchanged.
+- Ran `./build-apk.sh` from `/home/janwsl/workspace/fold-desk-clock`; standard Android Gradle Plugin build completed successfully.
+- Verified APK outputs at `dist/FoldDeskClock-debug.apk` and `android-app/app/build/outputs/apk/debug/app-debug.apk`; both are 19 KB.
+- Verified `apksigner verify --verbose --print-certs` with v2/v3 signatures, `aapt dump badging`, and `zipalign -c -p 4`.
+- APK SHA256: `50c55d2d2ba00f9d6977e5430ebd3c995a6d8a316ca35f2b275b17aa92515854`.
