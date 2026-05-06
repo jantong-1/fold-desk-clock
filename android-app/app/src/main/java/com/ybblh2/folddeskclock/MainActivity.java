@@ -138,7 +138,8 @@ public class MainActivity extends Activity {
         private void drawDigitalPage(Canvas c) {
             float w = getWidth(), h = getHeight();
             LocalTime now = LocalTime.now();
-            String time = now.format(DateTimeFormatter.ofPattern("H:mm"));
+            String time = now.format(DateTimeFormatter.ofPattern("H:mm:ss"));
+            float infoX = w * 0.77f;
             p.setTextAlign(Paint.Align.LEFT);
             p.setFakeBoldText(false);
             p.setColor(MUTED);
@@ -147,12 +148,23 @@ public class MainActivity extends Activity {
 
             p.setColor(GREEN);
             p.setFakeBoldText(true);
-            p.setTextSize(h * 0.58f);
-            c.drawText(time, w * 0.07f, h * 0.72f, p);
+            float timeX = w * 0.055f;
+            float maxTimeWidth = Math.min(w * 0.72f, infoX - timeX - w * 0.025f);
+            float maxTimeHeight = h * 0.60f;
+            float timeSize = h * 0.68f;
+            p.setTextSize(timeSize);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            while ((p.measureText(time) > maxTimeWidth || fm.descent - fm.ascent > maxTimeHeight)
+                    && timeSize > h * 0.40f) {
+                timeSize -= h * 0.015f;
+                p.setTextSize(timeSize);
+                fm = p.getFontMetrics();
+            }
+            c.drawText(time, timeX, h * 0.76f, p);
             p.setFakeBoldText(false);
 
             LocalDate d = LocalDate.now();
-            float sx = w * 0.77f;
+            float sx = infoX;
             p.setColor(MUTED);
             p.setTextSize(h * 0.045f);
             c.drawText("日期", sx, h * 0.28f, p);

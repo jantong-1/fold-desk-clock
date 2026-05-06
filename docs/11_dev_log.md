@@ -39,3 +39,15 @@
 - Verified `./build-apk.sh` completed via standard AGP path, producing a 19 KB debug APK at `dist/FoldDeskClock-debug.apk`.
 - Verified `apksigner verify --verbose --print-certs`, `aapt dump badging`, and `zipalign -c -p 4`; package is `com.ybblh2.folddeskclock` with launcher activity `com.ybblh2.folddeskclock.MainActivity`.
 - `adb devices` shows no connected Android device locally, so install-on-device remains unverified in this environment.
+
+## 2026-05-06 CST — Android digital clock seconds and larger time area
+
+- Updated the native Android main digital clock page to format the time as `H:mm:ss`, so seconds are visible.
+- Enlarged and repositioned the green time drawing area toward the left main content region while keeping the right-side date/weather/alarm column anchored at its existing position.
+- Added measured text sizing for the seconds string so it fits before the right info column across landscape widths.
+- Ran `./build-apk.sh` outside the Codex sandbox; the standard Android Gradle Plugin path completed successfully.
+- Verified both APK outputs exist at `dist/FoldDeskClock-debug.apk` and `android-app/app/build/outputs/apk/debug/app-debug.apk`; both are 19 KB.
+- Verified `dist/FoldDeskClock-debug.apk` with `apksigner verify --verbose --print-certs`; v2 and v3 signatures verify.
+- Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock` and launcher activity `com.ybblh2.folddeskclock.MainActivity`.
+- Verified `zipalign -c -p 4` passes.
+- APK SHA256: `4be0988b2b1b7a2aef82d84d057d0764f4ef52a740ee39bab64a9848bd5202a2`.
