@@ -6,16 +6,15 @@
 
 ## Last Session Goal
 
-Ensure the Android APK is built from the latest LCD/web-preview direction, add hidden brightness control, and sync the corrected source to GitHub.
+Fix the Android LCD digital page top-label overlap found on a Samsung Fold6 screenshot and rebuild a clearly newer APK.
 
 ## Completed
 
-- Confirmed the previously installed app looked old because `dist/FoldDeskClock-debug.apk` was still the old 08:20 build.
-- Updated Android native `MainActivity.java` to keep the LCD seven-segment `HH:mm:ss` clock and starfield tap particles.
-- Added hidden brightness control: press and drag vertically in the left 20% of the screen; swipe up to brighten and down to dim.
-- The brightness gesture adjusts only the current app window brightness.
-- Bumped Android version to `versionCode 2` / `versionName 0.2.0`.
-- Updated both Gradle config and `build-apk.sh` fallback metadata to use the new version.
+- Moved `桌面时钟` out of the digit area and aligned it horizontally with the top controls.
+- Moved `WED 5 / 6` onto the same control row and positioned it immediately before the `时` button.
+- Shared the button layout calculation with the label placement so labels and controls stay aligned on Fold6 landscape sizes.
+- Kept the LCD seven-segment `HH:mm:ss` clock, starfield tap particles, and hidden left-side brightness gesture intact.
+- Bumped Android version to `versionCode 3` / `versionName 0.2.1`.
 - Rebuilt and verified a fresh debug APK.
 
 ## Modified Files
@@ -25,9 +24,6 @@ Ensure the Android APK is built from the latest LCD/web-preview direction, add h
 - `build-apk.sh`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
-- `web-preview/index.html`
-- `web-preview/styles.css`
-- `web-preview/app.js`
 
 ## APK Output
 
@@ -41,12 +37,12 @@ WSL path:
 
 Current APK:
 
-- Size: 23 KB
-- Timestamp: 2026-05-06 22:57 CST
-- SHA256: `46810278b8b44d0d1afd8bea722fe2d5ec2858ad2e644085c6a5a1072ec77235`
+- Size: 24 KB
+- Timestamp: 2026-05-06 23:38 CST
+- SHA256: `fdb4f7eb199c09cd873d171cd65732e01d15dbf64c78bbe6db10bdce2509fde2`
 - Package: `com.ybblh2.folddeskclock`
-- Version: `0.2.0`
-- Version code: `2`
+- Version: `0.2.1`
+- Version code: `3`
 
 ## Checks Run
 
@@ -64,9 +60,9 @@ zipalign -c -p 4 dist/FoldDeskClock-debug.apk
 Results:
 
 - `./build-apk.sh` succeeded.
-- APK outputs exist and are 23 KB.
+- APK outputs exist and are 24 KB.
 - `apksigner` verifies v2/v3 signatures.
-- `aapt dump badging` reports `versionCode='2'` and `versionName='0.2.0'`.
+- `aapt dump badging` reports `versionCode='3'` and `versionName='0.2.1'`.
 - `zipalign` passed.
 
 ## Install Note
@@ -75,7 +71,7 @@ Install this exact file:
 
 - `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk`
 
-If the device still shows the old UI after installing, uninstall the old `Fold Desk Clock` app once, then install this APK again. The new package is version `0.2.0`, so Android should normally update it directly.
+If the device still shows the old UI after installing, uninstall the old `Fold Desk Clock` app once, then install this APK again. The new package is version `0.2.1`, so Android should normally update it directly.
 
 ## Open Issues
 

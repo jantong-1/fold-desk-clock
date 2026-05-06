@@ -185,25 +185,26 @@ public class MainActivity extends Activity {
             LocalDate d = LocalDate.now();
             String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
 
+            drawSevenSegmentTime(c, time);
+            layoutControls(w, h);
+
+            float labelCenterY = btnClock.centerY();
             p.setTextAlign(Paint.Align.LEFT);
             p.setFakeBoldText(true);
             p.setColor(Color.argb(190, 247, 247, 242));
-            p.setTextSize(h * 0.075f);
+            p.setTextSize(h * 0.060f);
             p.setShadowLayer(h * 0.018f, 0, 0, Color.argb(80, 247, 247, 242));
-            c.drawText("桌面时钟", w * 0.055f, h * 0.205f, p);
+            c.drawText("桌面时钟", w * 0.055f, textBaselineForCenter(labelCenterY), p);
             p.clearShadowLayer();
 
-            drawSevenSegmentTime(c, time);
-
-            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextAlign(Paint.Align.RIGHT);
             p.setFakeBoldText(true);
             p.setColor(Color.argb(235, 255, 255, 255));
-            p.setTextSize(h * 0.070f);
+            p.setTextSize(h * 0.056f);
             p.setShadowLayer(h * 0.025f, 0, 0, Color.argb(110, 0, 0, 0));
-            float dateCenter = btnCalendar.centerX() + (btnFocus.right - btnCalendar.left) * 0.5f - (btnCalendar.width() * 0.5f);
-            if (btnCalendar.width() <= 0) dateCenter = w * 0.86f;
+            float dateRight = btnClock.left - h * 0.030f;
             c.drawText(weekdayCode(d) + " " + d.getMonthValue() + " / " + d.getDayOfMonth(),
-                    dateCenter, h * 0.245f, p);
+                    dateRight, textBaselineForCenter(labelCenterY), p);
             p.clearShadowLayer();
             p.setFakeBoldText(false);
         }
@@ -401,14 +402,10 @@ public class MainActivity extends Activity {
 
         private void drawControls(Canvas c) {
             float w=getWidth(), h=getHeight();
-            float bh = h * 0.095f;
-            float bw = h * 0.105f;
-            float focusW = h * 0.14f;
+            layoutControls(w, h);
             float gap = h * 0.014f;
-            float right=w-h*0.055f, top=h*0.055f;
-            btnFocus.set(right-focusW, top, right, top+bh);
-            btnCalendar.set(btnFocus.left-gap-bw, top, btnFocus.left-gap, top+bh);
-            btnClock.set(btnCalendar.left-gap-bw, top, btnCalendar.left-gap, top+bh);
+            float top = btnClock.top;
+            float bh = btnClock.height();
             RectF base = new RectF(btnClock.left - gap, top - gap * 0.55f, btnFocus.right + gap, top + bh + gap * 0.55f);
             p.setStyle(Paint.Style.FILL);
             p.setColor(Color.argb(125, 34, 38, 40));
@@ -419,6 +416,22 @@ public class MainActivity extends Activity {
             c.drawRoundRect(base, base.height()/2f, base.height()/2f, p);
             p.setStyle(Paint.Style.FILL);
             drawPill(c, btnClock, "时", page==0); drawPill(c, btnCalendar, "月", page==1); drawPill(c, btnFocus, "专注", page==2 || setupOpen);
+        }
+
+        private void layoutControls(float w, float h) {
+            float bh = h * 0.095f;
+            float bw = h * 0.105f;
+            float focusW = h * 0.14f;
+            float gap = h * 0.014f;
+            float right=w-h*0.055f, top=h*0.055f;
+            btnFocus.set(right-focusW, top, right, top+bh);
+            btnCalendar.set(btnFocus.left-gap-bw, top, btnFocus.left-gap, top+bh);
+            btnClock.set(btnCalendar.left-gap-bw, top, btnCalendar.left-gap, top+bh);
+        }
+
+        private float textBaselineForCenter(float centerY) {
+            Paint.FontMetrics fm = p.getFontMetrics();
+            return centerY - (fm.ascent + fm.descent) / 2f;
         }
 
         private void drawSetup(Canvas c) {

@@ -40,8 +40,8 @@ build_manual_fallback() {
     --java "$GENERATED_DIR" \
     --min-sdk-version 26 \
     --target-sdk-version 35 \
-    --version-code 2 \
-    --version-name 0.2.0 \
+    --version-code 3 \
+    --version-name 0.2.1 \
     -o "$UNSIGNED_APK" \
     "$COMPILED_RES_DIR"/*.flat
 

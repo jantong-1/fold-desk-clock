@@ -97,3 +97,16 @@
 - Verified `apksigner verify --verbose --print-certs` passes with v2/v3 signatures.
 - Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='2'`, and `versionName='0.2.0'`.
 - APK SHA256: `46810278b8b44d0d1afd8bea722fe2d5ec2858ad2e644085c6a5a1072ec77235`.
+
+## 2026-05-06 CST — Android top label overlap fix
+
+- Adjusted the Android LCD digital page after Fold6 screenshot QA showed `桌面时钟` and `WED 5 / 6` were being covered by the oversized seven-segment digits.
+- Moved both text groups onto the same horizontal line as the top `时` / `月` / `专注` controls.
+- Kept `桌面时钟` anchored on the left and right-aligned the date label immediately before the `时` button.
+- Shared the control layout calculation between labels and buttons so their vertical alignment stays consistent across landscape sizes.
+- Bumped Android package metadata to `versionCode 3` / `versionName 0.2.1` for a clearly installable new APK.
+- Rebuilt `dist/FoldDeskClock-debug.apk`; output size is 24 KB with timestamp 2026-05-06 23:38 CST.
+- Verified `apksigner verify --verbose --print-certs` passes with v2/v3 signatures.
+- Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='3'`, and `versionName='0.2.1'`.
+- Verified `zipalign -c -p 4` passes.
+- APK SHA256: `fdb4f7eb199c09cd873d171cd65732e01d15dbf64c78bbe6db10bdce2509fde2`.
