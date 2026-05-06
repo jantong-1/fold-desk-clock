@@ -1,13 +1,16 @@
 package com.ybblh2.folddeskclock;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,7 +25,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.Locale;
+import java.util.Random;
 
 public class MainActivity extends Activity {
     private DeskClockView deskClockView;
@@ -68,12 +74,19 @@ public class MainActivity extends Activity {
         private static final int BG = Color.rgb(5, 5, 5);
         private static final int INK = Color.rgb(247, 247, 242);
         private static final int MUTED = Color.argb(150, 247, 247, 242);
-        private static final int GREEN = Color.rgb(184, 233, 134);
+        private static final int GREEN = Color.rgb(200, 255, 120);
         private static final int RED = Color.rgb(255, 69, 58);
         private static final int ORANGE = Color.rgb(255, 159, 10);
+        private static final long PARTICLE_DURATION_MS = 3000L;
+        private static final int PARTICLE_COUNT = 520;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path segmentPath = new Path();
         private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Random random = new Random();
+        private final ArrayList<Particle> particles = new ArrayList<>();
+        private boolean animatingParticles = false;
+
         private final Runnable ticker = new Runnable() {
             @Override public void run() {
                 tickFocus();
@@ -81,8 +94,18 @@ public class MainActivity extends Activity {
                 handler.postDelayed(this, 1000);
             }
         };
+        private final Runnable particleTicker = new Runnable() {
+            @Override public void run() {
+                if (!particles.isEmpty()) {
+                    invalidate();
+                    handler.postDelayed(this, 16);
+                } else {
+                    animatingParticles = false;
+                }
+            }
+        };
 
-        private int page = 0; // 0 digital, 1 calendar, 2 focus
+        private int page = 0;
         private boolean setupOpen = false;
         private int selectedMinutes = 25;
         private int focusTotalSeconds = 25 * 60;
@@ -114,6 +137,7 @@ public class MainActivity extends Activity {
 
         @Override protected void onDetachedFromWindow() {
             handler.removeCallbacks(ticker);
+            handler.removeCallbacks(particleTicker);
             super.onDetachedFromWindow();
         }
 
@@ -129,56 +153,164 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
-            c.drawColor(BG);
+            drawDeviceGlass(c);
             if (page == 1) drawCalendarPage(c); else if (page == 2) drawFocusPage(c); else drawDigitalPage(c);
+            drawParticles(c);
             drawControls(c);
             if (setupOpen) drawSetup(c);
         }
 
+        private void drawDeviceGlass(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[]{Color.rgb(7, 9, 8), Color.rgb(6, 13, 8), Color.rgb(2, 3, 2)},
+                    null, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(new RadialGradient(w * 0.45f, h * 0.70f, w * 0.48f,
+                    Color.argb(34, 108, 150, 73), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+        }
+
         private void drawDigitalPage(Canvas c) {
             float w = getWidth(), h = getHeight();
-            LocalTime now = LocalTime.now();
-            String time = now.format(DateTimeFormatter.ofPattern("H:mm:ss"));
-            float infoX = w * 0.77f;
-            p.setTextAlign(Paint.Align.LEFT);
-            p.setFakeBoldText(false);
-            p.setColor(MUTED);
-            p.setTextSize(h * 0.055f);
-            c.drawText("桌面时钟", w * 0.075f, h * 0.20f, p);
-
-            p.setColor(GREEN);
-            p.setFakeBoldText(true);
-            float timeX = w * 0.055f;
-            float maxTimeWidth = Math.min(w * 0.72f, infoX - timeX - w * 0.025f);
-            float maxTimeHeight = h * 0.60f;
-            float timeSize = h * 0.68f;
-            p.setTextSize(timeSize);
-            Paint.FontMetrics fm = p.getFontMetrics();
-            while ((p.measureText(time) > maxTimeWidth || fm.descent - fm.ascent > maxTimeHeight)
-                    && timeSize > h * 0.40f) {
-                timeSize -= h * 0.015f;
-                p.setTextSize(timeSize);
-                fm = p.getFontMetrics();
-            }
-            c.drawText(time, timeX, h * 0.76f, p);
-            p.setFakeBoldText(false);
-
             LocalDate d = LocalDate.now();
-            float sx = infoX;
-            p.setColor(MUTED);
-            p.setTextSize(h * 0.045f);
-            c.drawText("日期", sx, h * 0.28f, p);
-            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.085f);
-            c.drawText(weekday(d) + " " + d.getMonthValue() + "/" + d.getDayOfMonth(), sx, h * 0.38f, p);
-            p.setFakeBoldText(false); p.setColor(MUTED); p.setTextSize(h * 0.045f);
-            c.drawText("天气", sx, h * 0.53f, p);
-            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.08f);
-            c.drawText("24° 晴", sx, h * 0.63f, p);
-            p.setFakeBoldText(false); p.setColor(MUTED); p.setTextSize(h * 0.045f);
-            c.drawText("闹钟", sx, h * 0.76f, p);
-            p.setColor(INK); p.setFakeBoldText(true); p.setTextSize(h * 0.075f);
-            c.drawText("6:30", sx, h * 0.86f, p);
+            String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setFakeBoldText(true);
+            p.setColor(Color.argb(190, 247, 247, 242));
+            p.setTextSize(h * 0.075f);
+            p.setShadowLayer(h * 0.018f, 0, 0, Color.argb(80, 247, 247, 242));
+            c.drawText("桌面时钟", w * 0.055f, h * 0.205f, p);
+            p.clearShadowLayer();
+
+            drawSevenSegmentTime(c, time);
+
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setFakeBoldText(true);
+            p.setColor(Color.argb(235, 255, 255, 255));
+            p.setTextSize(h * 0.070f);
+            p.setShadowLayer(h * 0.025f, 0, 0, Color.argb(110, 0, 0, 0));
+            float dateCenter = btnCalendar.centerX() + (btnFocus.right - btnCalendar.left) * 0.5f - (btnCalendar.width() * 0.5f);
+            if (btnCalendar.width() <= 0) dateCenter = w * 0.86f;
+            c.drawText(weekdayCode(d) + " " + d.getMonthValue() + " / " + d.getDayOfMonth(),
+                    dateCenter, h * 0.245f, p);
+            p.clearShadowLayer();
             p.setFakeBoldText(false);
+        }
+
+        private void drawSevenSegmentTime(Canvas c, String time) {
+            float w = getWidth(), h = getHeight();
+            float left = w * 0.065f;
+            float right = w * 0.955f;
+            float bottom = h - w * 0.024f;
+            float available = right - left;
+            float gap = available * 0.010f;
+            float digitW = (available - gap * 7f) / (6f + 2f * 0.30f);
+            float colonW = digitW * 0.30f;
+            float digitH = Math.min(h * 0.78f, digitW * 2.45f);
+            float top = bottom - digitH;
+            float x = left;
+
+            for (int i = 0; i < time.length(); i++) {
+                char ch = time.charAt(i);
+                if (ch == ':') {
+                    drawColon(c, x, top, colonW, digitH);
+                    x += colonW + gap;
+                } else {
+                    drawDigit(c, ch - '0', x, top, digitW, digitH);
+                    x += digitW + gap;
+                }
+            }
+        }
+
+        private void drawDigit(Canvas c, int digit, float x, float y, float w, float h) {
+            boolean[] on = segmentsFor(digit);
+            for (int i = 0; i < 7; i++) drawSegment(c, i, x, y, w, h, false);
+            for (int i = 0; i < 7; i++) if (on[i]) drawSegment(c, i, x, y, w, h, true);
+        }
+
+        private boolean[] segmentsFor(int n) {
+            switch (n) {
+                case 0: return new boolean[]{true, true, true, true, true, true, false};
+                case 1: return new boolean[]{false, true, true, false, false, false, false};
+                case 2: return new boolean[]{true, true, false, true, true, false, true};
+                case 3: return new boolean[]{true, true, true, true, false, false, true};
+                case 4: return new boolean[]{false, true, true, false, false, true, true};
+                case 5: return new boolean[]{true, false, true, true, false, true, true};
+                case 6: return new boolean[]{true, false, true, true, true, true, true};
+                case 7: return new boolean[]{true, true, true, false, false, false, false};
+                case 8: return new boolean[]{true, true, true, true, true, true, true};
+                case 9: return new boolean[]{true, true, true, true, false, true, true};
+                default: return new boolean[7];
+            }
+        }
+
+        private void drawSegment(Canvas c, int index, float x, float y, float w, float h, boolean on) {
+            float t = w * 0.17f;
+            float inset = t * 0.55f;
+            RectF r;
+            boolean horizontal = index == 0 || index == 3 || index == 6;
+            if (index == 0) r = new RectF(x + inset, y, x + w - inset, y + t);
+            else if (index == 3) r = new RectF(x + inset, y + h - t, x + w - inset, y + h);
+            else if (index == 6) r = new RectF(x + inset, y + h * 0.5f - t * 0.5f, x + w - inset, y + h * 0.5f + t * 0.5f);
+            else if (index == 1) r = new RectF(x + w - t, y + inset, x + w, y + h * 0.5f - inset * 0.25f);
+            else if (index == 2) r = new RectF(x + w - t, y + h * 0.5f + inset * 0.25f, x + w, y + h - inset);
+            else if (index == 4) r = new RectF(x, y + h * 0.5f + inset * 0.25f, x + t, y + h - inset);
+            else r = new RectF(x, y + inset, x + t, y + h * 0.5f - inset * 0.25f);
+
+            buildSegmentPath(segmentPath, r, horizontal);
+            p.setStyle(Paint.Style.FILL);
+            if (on) {
+                p.setColor(GREEN);
+                p.setShadowLayer(t * 0.72f, 0, 0, Color.argb(190, 180, 255, 92));
+                c.drawPath(segmentPath, p);
+                p.clearShadowLayer();
+                p.setColor(Color.argb(115, 255, 255, 255));
+                c.drawPath(segmentPath, p);
+            } else {
+                p.setColor(Color.argb(118, 34, 43, 37));
+                c.drawPath(segmentPath, p);
+                p.setColor(Color.argb(54, 160, 220, 105));
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1f, t * 0.08f));
+                c.drawPath(segmentPath, p);
+                p.setStyle(Paint.Style.FILL);
+            }
+        }
+
+        private void buildSegmentPath(Path path, RectF r, boolean horizontal) {
+            path.reset();
+            if (horizontal) {
+                float cut = r.height() * 0.72f;
+                path.moveTo(r.left + cut, r.top);
+                path.lineTo(r.right - cut, r.top);
+                path.lineTo(r.right, r.centerY());
+                path.lineTo(r.right - cut, r.bottom);
+                path.lineTo(r.left + cut, r.bottom);
+                path.lineTo(r.left, r.centerY());
+            } else {
+                float cut = r.width() * 0.72f;
+                path.moveTo(r.centerX(), r.top);
+                path.lineTo(r.right, r.top + cut);
+                path.lineTo(r.right, r.bottom - cut);
+                path.lineTo(r.centerX(), r.bottom);
+                path.lineTo(r.left, r.bottom - cut);
+                path.lineTo(r.left, r.top + cut);
+            }
+            path.close();
+        }
+
+        private void drawColon(Canvas c, float x, float y, float w, float h) {
+            float radius = Math.max(4f, w * 0.28f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(GREEN);
+            p.setShadowLayer(radius * 1.4f, 0, 0, Color.argb(195, 180, 255, 92));
+            c.drawRoundRect(new RectF(x + w * 0.22f, y + h * 0.33f, x + w * 0.78f, y + h * 0.33f + radius * 2f), radius * 0.35f, radius * 0.35f, p);
+            c.drawRoundRect(new RectF(x + w * 0.22f, y + h * 0.63f, x + w * 0.78f, y + h * 0.63f + radius * 2f), radius * 0.35f, radius * 0.35f, p);
+            p.clearShadowLayer();
         }
 
         private void drawCalendarPage(Canvas c) {
@@ -261,11 +393,24 @@ public class MainActivity extends Activity {
         }
 
         private void drawControls(Canvas c) {
-            float w=getWidth(), h=getHeight(), bw=h*0.12f, bh=h*0.10f, gap=h*0.02f;
-            float right=w-h*0.05f, top=h*0.05f;
-            btnClock.set(right-bw*3-gap*2, top, right-bw*2-gap*2, top+bh);
-            btnCalendar.set(right-bw*2-gap, top, right-bw-gap, top+bh);
-            btnFocus.set(right-bw, top, right, top+bh);
+            float w=getWidth(), h=getHeight();
+            float bh = h * 0.095f;
+            float bw = h * 0.105f;
+            float focusW = h * 0.14f;
+            float gap = h * 0.014f;
+            float right=w-h*0.055f, top=h*0.055f;
+            btnFocus.set(right-focusW, top, right, top+bh);
+            btnCalendar.set(btnFocus.left-gap-bw, top, btnFocus.left-gap, top+bh);
+            btnClock.set(btnCalendar.left-gap-bw, top, btnCalendar.left-gap, top+bh);
+            RectF base = new RectF(btnClock.left - gap, top - gap * 0.55f, btnFocus.right + gap, top + bh + gap * 0.55f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.argb(125, 34, 38, 40));
+            c.drawRoundRect(base, base.height()/2f, base.height()/2f, p);
+            p.setColor(Color.argb(65, 255, 255, 255));
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, h * 0.003f));
+            c.drawRoundRect(base, base.height()/2f, base.height()/2f, p);
+            p.setStyle(Paint.Style.FILL);
             drawPill(c, btnClock, "时", page==0); drawPill(c, btnCalendar, "月", page==1); drawPill(c, btnFocus, "专注", page==2 || setupOpen);
         }
 
@@ -287,12 +432,68 @@ public class MainActivity extends Activity {
         }
 
         private void drawPill(Canvas c, RectF r, String text, boolean active) {
-            p.setStyle(Paint.Style.FILL); p.setColor(active ? Color.argb(78,184,233,134) : Color.argb(34,255,255,255)); c.drawRoundRect(r, r.height()/2f, r.height()/2f, p);
+            p.setStyle(Paint.Style.FILL); p.setColor(active ? Color.argb(92,184,233,134) : Color.argb(42,255,255,255)); c.drawRoundRect(r, r.height()/2f, r.height()/2f, p);
             p.setColor(active ? GREEN : INK); p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(true); p.setTextSize(Math.min(r.height()*0.42f, r.width()*0.28f));
             Paint.FontMetrics fm=p.getFontMetrics(); c.drawText(text, r.centerX(), r.centerY()-(fm.ascent+fm.descent)/2f, p); p.setFakeBoldText(false);
         }
 
+        private void spawnParticles(float x, float y) {
+            float maxDistance = (float)Math.hypot(getWidth(), getHeight());
+            long startedAt = System.currentTimeMillis();
+            int count = getWidth() < 760 ? 360 : PARTICLE_COUNT;
+            for (int i = 0; i < count; i++) {
+                Particle particle = new Particle();
+                particle.startedAt = startedAt;
+                particle.originX = x + (random.nextFloat() - 0.5f) * 12f;
+                particle.originY = y + (random.nextFloat() - 0.5f) * 12f;
+                particle.angle = random.nextFloat() * (float)Math.PI * 2f;
+                particle.distance = maxDistance * (0.38f + random.nextFloat() * 0.95f);
+                particle.drift = (random.nextFloat() - 0.5f) * 38f;
+                particle.delay = random.nextFloat() * 0.22f;
+                particle.size = 0.6f + random.nextFloat() * 2.1f;
+                particle.twinkle = 0.62f + random.nextFloat() * 0.38f;
+                int[] hue = {88, 158, 190, 224, 270, 318, 28, 48};
+                particle.hue = hue[random.nextInt(hue.length)] + (random.nextFloat() - 0.5f) * 12f;
+                particle.saturation = random.nextFloat() < 0.08f ? 18f : 90f;
+                particle.lightness = random.nextFloat() < 0.08f ? 94f : 74f + (random.nextFloat() - 0.5f) * 8f;
+                particles.add(particle);
+            }
+            if (!animatingParticles) {
+                animatingParticles = true;
+                handler.post(particleTicker);
+            }
+            invalidate();
+        }
+
+        private void drawParticles(Canvas c) {
+            if (particles.isEmpty()) return;
+            long now = System.currentTimeMillis();
+            p.setStyle(Paint.Style.FILL);
+            Iterator<Particle> iterator = particles.iterator();
+            while (iterator.hasNext()) {
+                Particle particle = iterator.next();
+                float raw = (now - particle.startedAt) / (float)PARTICLE_DURATION_MS;
+                float progress = Math.min(1f, Math.max(0f, (raw - particle.delay) / (1f - particle.delay)));
+                if (progress >= 1f) {
+                    iterator.remove();
+                    continue;
+                }
+                if (progress <= 0f) continue;
+                float rush = progress * progress * (3f - 2f * progress);
+                float angle = particle.angle + particle.drift * (1f - rush) * 0.002f;
+                float x = particle.originX + (float)Math.cos(angle) * particle.distance * rush;
+                float y = particle.originY + (float)Math.sin(angle) * particle.distance * rush;
+                float alpha = (float)Math.sin(progress * Math.PI) * particle.twinkle;
+                float radius = Math.max(1f, particle.size * (0.35f + rush * 3.8f));
+                p.setColor(Color.HSVToColor((int)(alpha * 220f), new float[]{particle.hue, particle.saturation / 100f, particle.lightness / 100f}));
+                p.setShadowLayer(radius * 2f, 0, 0, p.getColor());
+                c.drawCircle(x, y, radius, p);
+                p.clearShadowLayer();
+            }
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) spawnParticles(e.getX(), e.getY());
             if (e.getAction()!=MotionEvent.ACTION_UP) return true;
             float x=e.getX(), y=e.getY();
             if (setupOpen) {
@@ -315,6 +516,11 @@ public class MainActivity extends Activity {
 
         private void startFocus(){ focusTotalSeconds=selectedMinutes*60; focusRemainingSeconds=focusTotalSeconds; focusing=true; paused=false; completed=false; setupOpen=false; page=2; invalidate(); }
         private String formatSeconds(int s){ return String.format(Locale.CHINA, "%02d:%02d", s/60, s%60); }
-        private String weekday(LocalDate d){ String[] w={"周一","周二","周三","周四","周五","周六","周日"}; return w[d.getDayOfWeek().getValue()-1]; }
+        private String weekdayCode(LocalDate d){ String[] w={"MON","TUE","WED","THU","FRI","SAT","SUN"}; return w[d.getDayOfWeek().getValue()-1]; }
+
+        static class Particle {
+            long startedAt;
+            float originX, originY, angle, distance, drift, delay, size, hue, saturation, lightness, twinkle;
+        }
     }
 }
