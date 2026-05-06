@@ -1,16 +1,16 @@
-# Current Task — Match Web Preview to Android Final UI
+# Current Task — Desktop Device Web Preview + Click Starfield Particles
 
 Last updated: 2026-05-06 CST
 
-Status: completed; browser QA passed; GitHub sync pending final commit/push.
+Status: completed; automated checks passed; Hermes browser visual QA passed; GitHub sync pending final commit/push.
 
 ## Task Name
 
-Update `web-preview/` so the browser preview visually matches the current Android native phone UI.
+Update `web-preview/` to look like a realistic black desktop digital clock device and add a 3-second click/tap starfield impact effect.
 
 ## User Request
 
-用户反馈：当前的 `web-preview` 不是最终效果。需要按照 Android 手机端最终效果修改，并同步 GitHub。要求：`web-preview` 里看起来的样子要和手机端保持一致。
+用户提供参考图并要求：按照真实桌面电子钟风格再调整一次 `web-preview` 样式；点击屏幕时，出现灿烂的全屏粒子特效，满天星空粒子从手指点击的位置/远处向前冲击，持续 3 秒。
 
 Active project path:
 
@@ -21,82 +21,82 @@ Do not use the old Windows-mounted project path.
 ## Read First
 
 Read only these files before implementation:
+
 1. `AGENTS.md`
 2. `docs/AI_STATE.md`
 3. `docs/current_task.md`
 4. `docs/HANDOFF_LATEST.md`
-5. `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
-6. `web-preview/index.html`
-7. `web-preview/styles.css`
-8. `web-preview/app.js`
-9. `docs/11_dev_log.md`
+5. `web-preview/index.html`
+6. `web-preview/styles.css`
+7. `web-preview/app.js`
+8. `docs/11_dev_log.md`
 
 Do not read unrelated historical files unless a command error specifically requires it.
 
 ## Goal
 
-Make the browser preview match the current Android Canvas implementation as closely as a static browser preview can:
+First stage is web preview only. Do not modify Android or build an APK in this round.
 
-1. Digital page must display seconds like Android: `H:mm:ss`.
-2. Digital page proportions should mirror Android `drawDigitalPage`:
-   - Black screen background.
-   - Title `桌面时钟` around left/top.
-   - Large green time begins near left side and occupies the main left content area.
-   - Right info column remains around 77% screen width with 日期 / 天气 / 闹钟.
-   - Controls at top-right match Android pill positions/size feel.
-3. Calendar page should mirror Android `drawCalendarPage`:
-   - Analog clock at left around 28% width / 52% height.
-   - Month calendar at right around 57% width / 17% height / 34% width / 68% height.
-   - Red current day, red month title, black background.
-4. Focus page and setup overlay should mirror Android proportions and visual hierarchy.
-5. Keep web preview dependency-free: plain HTML/CSS/JS only.
-6. Keep interactions working: page buttons, setup modal, duration buttons, focus start/pause/end.
+### Visual Design Goal
+
+Redesign the browser preview toward the user's desktop digital clock reference:
+
+1. Realistic black hardware/device frame, like a premium desktop electronic clock.
+2. Dark glass / glossy inset screen surface.
+3. Subtle metal/plastic rim, bevels, inner shadows, highlights, and depth.
+4. Large glowing green seven-segment-style digital time remains the main focus.
+5. Right-side date/info area should feel embedded in the same screen, aligned and readable.
+6. Top-right `时` / `月` / `专注` controls should look like compact rounded capsule hardware/software buttons.
+7. Preserve the existing landscape phone/desk-clock preview ratio and the current clock/month/focus functionality.
+8. Keep the UI dark, high-contrast, premium, and readable.
+
+### Click/Tap Particle Goal
+
+Add a full-screen starfield impact animation:
+
+1. Trigger when the user clicks/taps anywhere on the screen.
+2. Animation duration is about 3 seconds.
+3. The click/tap position is the perspective origin / far vanishing point.
+4. Many particles should appear to rush from that point toward the viewer and outward across the full screen.
+5. Particles should become larger/brighter and leave streaks/trails, creating a "from far away rushing forward" visual.
+6. Use a full-screen canvas overlay with `requestAnimationFrame`.
+7. The overlay must not block normal UI interactions; buttons must still work.
+8. Clean up animation state after the 3-second effect so no unnecessary animation loop remains running.
+9. Keep performance reasonable; avoid external libraries.
 
 ## Allowed Files to Modify
 
 - `web-preview/index.html`
 - `web-preview/styles.css`
 - `web-preview/app.js`
-- `preview-win.bat` only if needed for WSL-local path behavior
+- `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
-- `docs/current_task.md`
 
-Do not modify Android native source in this round.
-Do not add package managers, React/Vue/Flutter/Compose, or external dependencies.
+## Forbidden Scope
+
+Do not modify:
+
+- `android-app/`
+- `build-apk.sh`
+- Gradle files
+- APK output under `dist/`
+- package manager files
+- unrelated docs
+- unrelated project structure
+
+Do not add React/Vue/Flutter/Compose or external dependencies.
 
 ## Implementation Guidance
 
-Use the Android native `MainActivity.java` as visual source of truth. Useful constants/proportions:
-
-- Colors:
-  - BG: `rgb(5,5,5)` / `#050505`
-  - INK: `rgb(247,247,242)` / `#f7f7f2`
-  - MUTED: alpha about 150/255 of INK
-  - GREEN: `rgb(184,233,134)` / `#b8e986`
-  - RED: `rgb(255,69,58)` / `#ff453a`
-  - ORANGE: `rgb(255,159,10)` / `#ff9f0a`
-- Digital page:
-  - time format `H:mm:ss`
-  - `infoX = w * 0.77`
-  - title at `w * 0.075`, `h * 0.20`
-  - time starts around `w * 0.055`, baseline around `h * 0.76`
-  - time should dynamically fit before info column.
-- Controls:
-  - Android uses top `h * 0.05`, right `w - h * 0.05`, button width `h * 0.12`, height `h * 0.10`, gap `h * 0.02`.
-- Calendar page:
-  - clock center `w * 0.28`, `h * 0.52`, radius `min(w,h) * 0.31`
-  - calendar area `x=w*0.57`, `y=h*0.17`, `w*0.34`, `h*0.68`
-- Focus page:
-  - status y around `h*0.22`
-  - green time baseline around `h*0.63`, text size around `h*0.55`
-  - progress bar around `w*0.62`, y `h*0.72`
-  - buttons around y `h*0.80` to `h*0.91`
-- Setup overlay:
-  - dark overlay
-  - panel roughly left `27%`, top `12%`, right `73%`, bottom `88%`
-
-Because web text metrics differ from Android Canvas, use CSS/JS fitting where needed instead of exact font-size constants if it improves visual matching.
+- Keep plain HTML/CSS/JS.
+- Prefer CSS custom properties and layered pseudo-elements for glass/device depth.
+- If needed, add one canvas element for particles in `index.html`; otherwise create it from JS.
+- The particle canvas should be fixed/fullscreen with high z-index and `pointer-events: none`.
+- Use pointer/click event capture to record click position without preventing existing button handlers.
+- Consider 300-800 particles depending on performance.
+- Particle math can use normalized vectors from click origin to random screen destinations, with acceleration/scale/alpha over 3000ms.
+- Preserve existing IDs/classes and interactions unless a narrow change is needed for the visual/particle goals.
 
 ## Required Verification
 
@@ -106,24 +106,29 @@ Run from repo root:
 pwd
 git status --short --branch
 node --check web-preview/app.js
+git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md
 ```
 
 Then perform browser visual QA:
 
-1. Open `web-preview/index.html`.
-2. Verify the default digital page has seconds and resembles Android layout.
-3. Click calendar page and verify layout resembles Android.
-4. Open setup panel and verify proportions.
-5. Start focus mode and verify countdown page resembles Android.
-6. Check browser console for JS errors.
+1. Open `web-preview/index.html` via a local HTTP server if needed.
+2. Verify the default digital page looks like a premium black desktop electronic clock device.
+3. Click/tap the screen and verify the full-screen starfield impact runs for about 3 seconds and then clears.
+4. Verify top-right page buttons still work after/while clicking.
+5. Click calendar page and verify the device style still frames the calendar page without clipping/overlap.
+6. Open setup panel and verify it remains usable/readable.
+7. Start focus mode and verify countdown page remains usable/readable.
+8. Check browser console for JS errors.
 
-No APK rebuild is required unless Android files are changed, which they should not be in this round.
+No APK rebuild is required because Android files must not be changed in this round.
 
 ## Definition of Done
 
-- `web-preview` digital page shows seconds and visually matches the Android phone UI layout.
-- Calendar, setup, and focus views remain usable and closer to Android proportions.
+- `web-preview` has the desktop digital clock device visual style.
+- Click/tap starfield impact effect is implemented and lasts about 3 seconds.
+- Existing clock/month/focus interactions still work.
 - `node --check web-preview/app.js` passes.
+- `git diff --check` passes.
 - Browser visual QA completes with no console errors.
 - `docs/11_dev_log.md` and `docs/HANDOFF_LATEST.md` are updated.
 - Changes are committed and pushed to GitHub.

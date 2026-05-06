@@ -27,14 +27,21 @@ const repeatButton = document.getElementById("repeatButton");
 const returnButton = document.getElementById("returnButton");
 const timeArea = document.querySelector(".time-area");
 const focusPage = document.querySelector(".focus-page");
+const starfieldCanvas = document.getElementById("starfieldCanvas");
+const starfieldContext = starfieldCanvas.getContext("2d");
 
 const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const STARFIELD_DURATION = 3000;
+const STARFIELD_PARTICLE_COUNT = 520;
 let activePage = "digital";
 let selectedMinutes = 25;
 let focusTotalSeconds = selectedMinutes * 60;
 let focusRemainingSeconds = focusTotalSeconds;
 let focusTimer = null;
 let isPaused = false;
+let starfieldAnimationFrame = null;
+let starfieldBursts = [];
+let starfieldDpr = 1;
 
 function pad(value) {
   return String(value).padStart(2, "0");
@@ -210,6 +217,110 @@ function fitDisplayText() {
   fitTextToBox(focusTime, focusPage, 0.55, 0.4);
 }
 
+function resizeStarfieldCanvas() {
+  starfieldDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.ceil(window.innerWidth * starfieldDpr);
+  const height = Math.ceil(window.innerHeight * starfieldDpr);
+  if (starfieldCanvas.width !== width || starfieldCanvas.height !== height) {
+    starfieldCanvas.width = width;
+    starfieldCanvas.height = height;
+  }
+  starfieldCanvas.style.width = `${window.innerWidth}px`;
+  starfieldCanvas.style.height = `${window.innerHeight}px`;
+  starfieldContext.setTransform(starfieldDpr, 0, 0, starfieldDpr, 0, 0);
+}
+
+function createStarfieldParticle(originX, originY, maxDistance) {
+  const angle = Math.random() * Math.PI * 2;
+  const distance = maxDistance * (0.38 + Math.random() * 0.95);
+  const drift = (Math.random() - 0.5) * 38;
+  return {
+    angle,
+    distance,
+    drift,
+    delay: Math.random() * 0.22,
+    size: 0.6 + Math.random() * 2.1,
+    hue: 78 + Math.random() * 54,
+    originX: originX + (Math.random() - 0.5) * 12,
+    originY: originY + (Math.random() - 0.5) * 12,
+    twinkle: 0.62 + Math.random() * 0.38
+  };
+}
+
+function triggerStarfieldImpact(x, y) {
+  resizeStarfieldCanvas();
+  const maxDistance = Math.hypot(window.innerWidth, window.innerHeight);
+  const particleCount = window.innerWidth < 760 ? 360 : STARFIELD_PARTICLE_COUNT;
+  const particles = [];
+  for (let index = 0; index < particleCount; index += 1) {
+    particles.push(createStarfieldParticle(x, y, maxDistance));
+  }
+  starfieldBursts.push({
+    startedAt: performance.now(),
+    particles
+  });
+  if (starfieldAnimationFrame === null) {
+    starfieldAnimationFrame = requestAnimationFrame(renderStarfield);
+  }
+}
+
+function drawStarfieldParticle(particle, elapsed) {
+  const progress = Math.min(1, Math.max(0, (elapsed / STARFIELD_DURATION - particle.delay) / (1 - particle.delay)));
+  if (progress <= 0 || progress >= 1) {
+    return;
+  }
+
+  const rush = progress * progress * (3 - 2 * progress);
+  const travel = particle.distance * rush;
+  const spreadAngle = particle.angle + particle.drift * (1 - rush) * 0.002;
+  const cos = Math.cos(spreadAngle);
+  const sin = Math.sin(spreadAngle);
+  const x = particle.originX + cos * travel;
+  const y = particle.originY + sin * travel;
+  const previousTravel = Math.max(0, particle.distance * Math.pow(Math.max(0, progress - 0.045), 2));
+  const previousX = particle.originX + cos * previousTravel;
+  const previousY = particle.originY + sin * previousTravel;
+  const fade = Math.sin(progress * Math.PI);
+  const alpha = fade * particle.twinkle;
+  const radius = particle.size * (0.35 + rush * 3.8);
+
+  starfieldContext.strokeStyle = `hsla(${particle.hue}, 92%, 78%, ${alpha * 0.72})`;
+  starfieldContext.lineWidth = Math.max(0.7, radius * 0.42);
+  starfieldContext.beginPath();
+  starfieldContext.moveTo(previousX, previousY);
+  starfieldContext.lineTo(x, y);
+  starfieldContext.stroke();
+
+  starfieldContext.fillStyle = `hsla(${particle.hue}, 96%, 84%, ${alpha})`;
+  starfieldContext.beginPath();
+  starfieldContext.arc(x, y, radius, 0, Math.PI * 2);
+  starfieldContext.fill();
+}
+
+function renderStarfield(now) {
+  starfieldContext.setTransform(starfieldDpr, 0, 0, starfieldDpr, 0, 0);
+  starfieldContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  starfieldContext.globalCompositeOperation = "lighter";
+
+  starfieldBursts = starfieldBursts.filter((burst) => {
+    const elapsed = now - burst.startedAt;
+    if (elapsed >= STARFIELD_DURATION) {
+      return false;
+    }
+    burst.particles.forEach((particle) => drawStarfieldParticle(particle, elapsed));
+    return true;
+  });
+
+  starfieldContext.globalCompositeOperation = "source-over";
+  if (starfieldBursts.length > 0) {
+    starfieldAnimationFrame = requestAnimationFrame(renderStarfield);
+    return;
+  }
+
+  starfieldContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  starfieldAnimationFrame = null;
+}
+
 digitalButton.addEventListener("click", () => showPage("digital"));
 calendarButton.addEventListener("click", () => showPage("calendar"));
 openSetupButton.addEventListener("click", openSetup);
@@ -254,9 +365,16 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+document.addEventListener("pointerdown", (event) => {
+  triggerStarfieldImpact(event.clientX, event.clientY);
+}, { capture: true, passive: true });
+
+window.addEventListener("resize", resizeStarfieldCanvas);
+
 buildCalendar();
 updateSelectedDuration();
 updateClock();
 fitDisplayText();
+resizeStarfieldCanvas();
 new ResizeObserver(fitDisplayText).observe(document.querySelector(".screen"));
 setInterval(updateClock, 1000);

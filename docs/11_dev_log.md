@@ -85,3 +85,28 @@
   - Setup overlay: Android-like centered panel with readable/clickable controls.
   - Focus page: black background, status near top, large green countdown, progress bar, pause/end buttons, no clipping/overlap.
 - Browser console check reported no JavaScript errors.
+
+## 2026-05-06 CST — Desktop device preview and starfield click effect
+
+- Updated `web-preview` to read more like a realistic black desktop electronic clock device:
+  - Added a layered black hardware frame, subtle base/shadow, beveled rim, and glossy dark glass screen.
+  - Added embedded styling for the right-side info area and compact top-right capsule controls.
+  - Added green glow and seven-segment-style fallback font stack for the main digital/focus digits.
+  - Kept the existing digital, calendar, setup, and focus interactions in plain HTML/CSS/JS.
+- Added a fixed full-screen `canvas` overlay for click/tap starfield impacts.
+- Implemented a `requestAnimationFrame` particle burst that starts at the pointer position, sends particles outward with bright trails for about 3 seconds, and stops/clears when no bursts remain.
+- Confirmed the particle canvas uses `pointer-events: none`, so normal UI buttons can still receive interactions.
+- Ran automated verification from `/home/janwsl/workspace/fold-desk-clock`:
+  - `pwd`
+  - `git status --short --branch`
+  - `node --check web-preview/app.js`
+  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
+- `node --check web-preview/app.js` passed.
+- `git diff --check` passed.
+- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
+  - Default digital page shows a premium black desktop electronic clock device: black outer frame, glossy inset screen, large glowing green time, embedded right-side info, and top-right capsule controls without visible clipping/overlap.
+  - Programmatic pointer trigger confirmed the particle canvas draws non-empty pixels during the burst; visual inspection kept UI controls visible and unblocked.
+  - Calendar page remains framed by the device shell with readable analog clock and month grid, no visible clipping/overlap.
+  - Setup overlay remains readable/clickable inside the screen.
+  - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
+  - Browser console check reported no JavaScript errors.
