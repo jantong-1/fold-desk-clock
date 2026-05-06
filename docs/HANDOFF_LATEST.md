@@ -2,11 +2,11 @@
 
 ## Last Updated
 
-2026-05-06 12:45 CST
+2026-05-06 13:30 CST
 
 ## Last Session Goal
 
-Refine `web-preview/` to match the latest LCD desktop clock reference, clip click particles to the simulated screen/device area, and preserve the top-right button support/base detail.
+Polish `web-preview/` to better match the latest LCD reference proportions: much larger segmented digits, no white glass reflection, subtle green/black breathing background, and colorful clipped impact particles.
 
 ## Active Project Path
 
@@ -22,26 +22,18 @@ Ongoing build/development workflow should use the WSL path above. Do not use the
 
 ## Completed
 
-- Updated `web-preview/index.html`:
-  - Removed the main clock page's old right-side stacked info panel.
-  - Added a top-left `桌面时钟` title and upper-right date label.
-  - Replaced the text time mount with a segmented LCD time container.
-  - Moved the starfield canvas inside `.screen` so it is clipped by the simulated glass/device area.
 - Updated `web-preview/styles.css`:
-  - Added true seven-segment LCD digit styling with inactive dark segments and active glowing green beveled segments.
-  - Reworked the default digital page toward a cleaner reference-style layout: title top-left, controls top-right, date upper-right, huge digits centered/lower-left.
-  - Refined black glass highlights and the physical top-right button base/support detail.
-  - Lightly restyled calendar and focus pages to remain readable inside the refined frame.
+  - Enlarged the main segmented `HH:mm:ss` LCD geometry and time area so the digits dominate the lower/middle device face while remaining unclipped.
+  - Removed the obvious white diagonal/large glass reflection layer from the main screen treatment.
+  - Added a slow, subtle black/dim-green breathing background behind the digits inside the simulated glass.
+  - Preserved the premium black rounded hardware frame, metallic rim, and top-right button support/base detail.
 - Updated `web-preview/app.js`:
-  - Formats digital clock as `HH:mm:ss`.
-  - Builds and updates segmented digit DOM for the main clock.
-  - Sizes the starfield canvas from `.screen`, converts pointer coordinates to screen-local coordinates, ignores clicks outside the screen, and clears/stops bursts after completion.
-  - Keeps the starfield canvas non-interactive so buttons still receive clicks.
+  - Replaced green-only starfield hue generation with a controlled multi-color palette: green, cyan, blue, purple, pink, orange, yellow, plus occasional white spark highlights.
+  - Kept the particle effect clipped to `.screen`, pointer-coordinate conversion screen-local, canvas non-interactive, and burst cleanup behavior unchanged.
 - Updated `docs/current_task.md` and `docs/11_dev_log.md`.
 
 ## Modified Files
 
-- `web-preview/index.html`
 - `web-preview/styles.css`
 - `web-preview/app.js`
 - `docs/current_task.md`
@@ -74,13 +66,15 @@ Hermes browser QA completed via local HTTP preview:
 
 Verified:
 
-1. Default digital page follows the latest reference more closely: black rounded glass device, top-left `桌面时钟`, top-right controls with the preserved support/base detail, upper-right date, huge segmented green digits, and no old right-side info box dominance.
-2. The time is rendered as true seven-segment LCD-style shapes with dark inactive segments and glowing green active segments.
-3. Programmatic pointer trigger and visual inspection confirmed the starfield effect is clipped inside the simulated device/screen glass instead of spilling across the browser viewport; UI controls remain visible/unblocked.
-4. Calendar page remains inside the refined device frame with readable analog clock and month grid, no visible clipping/overlap.
-5. Setup panel remains readable/clickable inside the screen.
-6. Focus countdown page remains readable and usable with progress bar plus pause/end controls.
-7. Browser console reported no JavaScript errors.
+1. Default digital page digits are much larger, closer to the provided reference proportion, and remain unclipped.
+2. No obvious white glass-reflection streak remains on the main clock background.
+3. The black/dim-green breathing gradient is subtle and contained inside the screen.
+4. Click/tap particles are colorful, not monochrome. Canvas pixel sampling during the burst found many distinct color buckets; the burst remains clipped inside `.screen`.
+5. Top-right `时` / `月` / `专注` controls and the under-button base remain visible and usable.
+6. Calendar page remains readable and inside the refined device frame.
+7. Focus setup overlay remains readable/clickable.
+8. Focus countdown page remains readable and usable.
+9. Browser console reported no JavaScript errors.
 
 ## GitHub Sync
 

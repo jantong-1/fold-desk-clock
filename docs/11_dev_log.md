@@ -137,3 +137,26 @@
   - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
   - Browser console check reported no JavaScript errors.
 - No Android files were modified and no APK rebuild was attempted.
+
+## 2026-05-06 13:25 CST — Reference proportion LCD web preview polish
+
+- Enlarged the `web-preview` segmented `HH:mm:ss` clock so the LCD digits dominate the lower/middle screen more closely to the reference while staying inside the simulated glass.
+- Removed the obvious white diagonal/large glass reflection treatment from the main screen layer.
+- Added a slow, subtle black/dim-green breathing gradient behind the main clock digits.
+- Changed the click/tap impact burst from green-only particles to a tasteful multi-color palette with occasional white spark highlights, while keeping the canvas clipped to `.screen` and non-interactive.
+- Preserved calendar, setup, and focus UI structure and interactions.
+- Ran required automated verification from `/home/janwsl/workspace/fold-desk-clock`:
+  - `pwd`
+  - `git status --short --branch`
+  - `node --check web-preview/app.js`
+  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
+- `node --check web-preview/app.js` passed.
+- `git diff --check` passed.
+- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
+  - Default digital page now uses much larger segmented digits that dominate the device face while remaining unclipped.
+  - No obvious white diagonal/glass reflection streak remains; the background is black with subtle dim-green breathing gradients.
+  - Particle burst was verified by canvas sampling as multi-color, with many distinct color buckets, and remains clipped to `.screen`.
+  - Calendar page, focus setup overlay, and focus countdown page remain readable and usable.
+  - Browser console reported no JavaScript errors.
+- No Android files, build scripts, Gradle files, dist outputs, package files, or unrelated docs were modified.
+- Final commit/push completed by Hermes after verification.

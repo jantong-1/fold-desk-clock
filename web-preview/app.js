@@ -47,6 +47,16 @@ const digitSegments = {
 const segmentNames = ["a", "b", "c", "d", "e", "f", "g"];
 const STARFIELD_DURATION = 3000;
 const STARFIELD_PARTICLE_COUNT = 520;
+const starfieldPalette = [
+  { hue: 88, saturation: 90, lightness: 76 },
+  { hue: 158, saturation: 88, lightness: 70 },
+  { hue: 190, saturation: 94, lightness: 72 },
+  { hue: 224, saturation: 94, lightness: 76 },
+  { hue: 270, saturation: 88, lightness: 78 },
+  { hue: 318, saturation: 92, lightness: 76 },
+  { hue: 28, saturation: 96, lightness: 70 },
+  { hue: 48, saturation: 96, lightness: 76 }
+];
 let activePage = "digital";
 let selectedMinutes = 25;
 let focusTotalSeconds = selectedMinutes * 60;
@@ -304,13 +314,17 @@ function createStarfieldParticle(originX, originY, maxDistance) {
   const angle = Math.random() * Math.PI * 2;
   const distance = maxDistance * (0.38 + Math.random() * 0.95);
   const drift = (Math.random() - 0.5) * 38;
+  const paletteColor = starfieldPalette[Math.floor(Math.random() * starfieldPalette.length)];
+  const isWhiteSpark = Math.random() < 0.08;
   return {
     angle,
     distance,
     drift,
     delay: Math.random() * 0.22,
     size: 0.6 + Math.random() * 2.1,
-    hue: 78 + Math.random() * 54,
+    hue: paletteColor.hue + (Math.random() - 0.5) * 12,
+    saturation: isWhiteSpark ? 18 : paletteColor.saturation,
+    lightness: isWhiteSpark ? 94 : paletteColor.lightness + (Math.random() - 0.5) * 8,
     originX: originX + (Math.random() - 0.5) * 12,
     originY: originY + (Math.random() - 0.5) * 12,
     twinkle: 0.62 + Math.random() * 0.38
@@ -360,14 +374,14 @@ function drawStarfieldParticle(particle, elapsed) {
   const alpha = fade * particle.twinkle;
   const radius = particle.size * (0.35 + rush * 3.8);
 
-  starfieldContext.strokeStyle = `hsla(${particle.hue}, 92%, 78%, ${alpha * 0.72})`;
+  starfieldContext.strokeStyle = `hsla(${particle.hue}, ${particle.saturation}%, ${particle.lightness}%, ${alpha * 0.72})`;
   starfieldContext.lineWidth = Math.max(0.7, radius * 0.42);
   starfieldContext.beginPath();
   starfieldContext.moveTo(previousX, previousY);
   starfieldContext.lineTo(x, y);
   starfieldContext.stroke();
 
-  starfieldContext.fillStyle = `hsla(${particle.hue}, 96%, 84%, ${alpha})`;
+  starfieldContext.fillStyle = `hsla(${particle.hue}, ${Math.min(100, particle.saturation + 4)}%, ${Math.min(96, particle.lightness + 8)}%, ${alpha})`;
   starfieldContext.beginPath();
   starfieldContext.arc(x, y, radius, 0, Math.PI * 2);
   starfieldContext.fill();
