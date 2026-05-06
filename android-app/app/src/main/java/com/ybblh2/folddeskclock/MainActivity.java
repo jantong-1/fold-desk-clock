@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
         private static final int INK = Color.rgb(247, 247, 242);
         private static final int MUTED = Color.argb(150, 247, 247, 242);
         private static final int GREEN = Color.rgb(200, 255, 120);
+        private static final int GREEN_DARK = Color.rgb(78, 97, 56);
         private static final int RED = Color.rgb(255, 69, 58);
         private static final int ORANGE = Color.rgb(255, 159, 10);
         private static final long PARTICLE_DURATION_MS = 3000L;
@@ -82,10 +83,15 @@ public class MainActivity extends Activity {
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path segmentPath = new Path();
+        private final Activity activity;
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final Random random = new Random();
         private final ArrayList<Particle> particles = new ArrayList<>();
         private boolean animatingParticles = false;
+        private boolean brightnessGestureActive = false;
+        private boolean brightnessGestureMoved = false;
+        private float brightnessStartY = 0f;
+        private float brightnessStartValue = 0.65f;
 
         private final Runnable ticker = new Runnable() {
             @Override public void run() {
@@ -105,7 +111,7 @@ public class MainActivity extends Activity {
             }
         };
 
-        private int page = 0;
+        private int page = 0; // 0 digital, 1 calendar, 2 focus
         private boolean setupOpen = false;
         private int selectedMinutes = 25;
         private int focusTotalSeconds = 25 * 60;
@@ -129,6 +135,7 @@ public class MainActivity extends Activity {
 
         DeskClockView(Context context) {
             super(context);
+            activity = context instanceof Activity ? (Activity) context : null;
             setBackgroundColor(BG);
             setFocusable(true);
             for (int i = 0; i < durationBtns.length; i++) durationBtns[i] = new RectF();
@@ -493,8 +500,27 @@ public class MainActivity extends Activity {
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) spawnParticles(e.getX(), e.getY());
-            if (e.getAction()!=MotionEvent.ACTION_UP) return true;
+            int action = e.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                brightnessGestureActive = e.getX() <= getWidth() * 0.20f;
+                brightnessGestureMoved = false;
+                brightnessStartY = e.getY();
+                brightnessStartValue = currentWindowBrightness();
+                if (!brightnessGestureActive) spawnParticles(e.getX(), e.getY());
+                return true;
+            }
+            if (action == MotionEvent.ACTION_MOVE && brightnessGestureActive) {
+                float delta = (brightnessStartY - e.getY()) / Math.max(1f, getHeight() * 0.72f);
+                if (Math.abs(e.getY() - brightnessStartY) > getHeight() * 0.025f) brightnessGestureMoved = true;
+                setWindowBrightness(brightnessStartValue + delta);
+                return true;
+            }
+            if (action != MotionEvent.ACTION_UP) return true;
+            if (brightnessGestureActive) {
+                boolean consumed = brightnessGestureMoved;
+                brightnessGestureActive = false;
+                if (consumed) return true;
+            }
             float x=e.getX(), y=e.getY();
             if (setupOpen) {
                 for(int i=0;i<durationBtns.length;i++) if(durationBtns[i].contains(x,y)){ selectedMinutes=durationVals[i]; invalidate(); return true; }
@@ -512,6 +538,20 @@ public class MainActivity extends Activity {
                 if (endBtn.contains(x,y)) { focusing=false; completed=false; paused=false; page=0; invalidate(); return true; }
             }
             return true;
+        }
+
+        private float currentWindowBrightness() {
+            if (activity == null) return 0.65f;
+            float value = activity.getWindow().getAttributes().screenBrightness;
+            if (value < 0f) return 0.65f;
+            return Math.max(0.02f, Math.min(1f, value));
+        }
+
+        private void setWindowBrightness(float value) {
+            if (activity == null) return;
+            WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
+            attrs.screenBrightness = Math.max(0.02f, Math.min(1f, value));
+            activity.getWindow().setAttributes(attrs);
         }
 
         private void startFocus(){ focusTotalSeconds=selectedMinutes*60; focusRemainingSeconds=focusTotalSeconds; focusing=true; paused=false; completed=false; setupOpen=false; page=2; invalidate(); }

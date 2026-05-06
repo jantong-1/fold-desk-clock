@@ -52,111 +52,48 @@
 - Verified `zipalign -c -p 4` passes.
 - APK SHA256: `4be0988b2b1b7a2aef82d84d057d0764f4ef52a740ee39bab64a9848bd5202a2`.
 
-## 2026-05-06 CST — WSL-local project move and sensor landscape rotation
+## 2026-05-06 CST — Web preview seven-segment clock UI pass
 
-- Confirmed active project root is `/home/janwsl/workspace/fold-desk-clock`; ongoing workflow is now WSL-local instead of the old Windows-mounted project directory.
-- Installed/verified the Android build toolchain in WSL-local cache `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build` and updated `build-apk.sh` to use that cache by default.
-- Updated `MainActivity` from fixed `SCREEN_ORIENTATION_LANDSCAPE` to `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`.
-- Updated `AndroidManifest.xml` from `android:screenOrientation="landscape"` to `android:screenOrientation="sensorLandscape"`.
-- This keeps the app landscape-only while allowing normal landscape/reverse-landscape rotation for inverted tent-mode use.
-- Kept fullscreen, immersive UI, and `FLAG_KEEP_SCREEN_ON` behavior unchanged.
-- Ran `./build-apk.sh` from `/home/janwsl/workspace/fold-desk-clock`; standard Android Gradle Plugin build completed successfully.
-- Verified APK outputs at `dist/FoldDeskClock-debug.apk` and `android-app/app/build/outputs/apk/debug/app-debug.apk`; both are 19 KB.
-- Verified `apksigner verify --verbose --print-certs` with v2/v3 signatures, `aapt dump badging`, and `zipalign -c -p 4`.
-- APK SHA256: `50c55d2d2ba00f9d6977e5430ebd3c995a6d8a316ca35f2b275b17aa92515854`.
+- Updated only the web preview fixed digital-clock UI to follow the provided reference image more closely.
+- Replaced the plain text digital clock with a CSS-rendered seven-segment `HH:mm:ss` display, including dark inactive segments, bright green active segments, glow, and heavier 3D shadowing.
+- Adjusted the preview device frame, black screen surface, title, right-side date, and top page controls to match the reference layout more closely.
+- Kept the existing page switching, countdown setup, calendar page, focus behavior, and clock update loop intact.
+- Render-checked `web-preview/index.html` in local Chrome at 1600x900 and saved `dist/web-preview-check.png`.
+- Verified the rendered clock has 6 digit blocks and 2 colon blocks, with no overlap between the time, date, and top controls.
 
-## 2026-05-06 CST — Web preview matched to Android Canvas UI
+## 2026-05-06 CST — Web preview layout comments and click particles
 
-- Updated `web-preview` digital clock formatting from `H:mm` to Android-style `H:mm:ss`.
-- Reworked the preview CSS to use Android Canvas proportions for the digital page, calendar page, focus page, top-right controls, and setup overlay.
-- Kept the preview dependency-free with plain HTML/CSS/JS.
-- Added JS text fitting so the large seconds-inclusive digital time stays inside the left content area before the right info column.
-- Adjusted focus completion behavior to stay on the native-style focus page instead of showing a separate completion card.
-- Ran required verification from `/home/janwsl/workspace/fold-desk-clock`:
-  - `pwd`
-  - `git status --short --branch`
-  - `node --check web-preview/app.js`
-  - `git diff --check -- web-preview/app.js web-preview/styles.css docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
-- `node --check web-preview/app.js` passed.
-- `git diff --check` passed.
-- Browser visual QA passed through the Hermes browser tool on local HTTP preview:
-  - Digital page: seconds displayed, large green time, black background, right info column, no clipping/overlap.
-  - Calendar page: analog clock left, month calendar right, red current day, no clipping/overlap.
-  - Setup overlay: Android-like centered panel with readable/clickable controls.
-  - Focus page: black background, status near top, large green countdown, progress bar, pause/end buttons, no clipping/overlap.
-- Browser console check reported no JavaScript errors.
+- Checked GitHub `main` for the previous web-preview particle behavior; the prior version used a `starfieldCanvas` click burst with roughly 520 particles.
+- Reintroduced the click particle burst effect in the web preview with a transparent canvas overlay inside the preview screen.
+- Upgraded the current particle implementation toward the prior starfield-style burst: multi-color glowing particles, trails, delayed outward spread, and a 3 second fade.
+- Kept the particle canvas pointer-transparent so existing buttons and page switching remain clickable.
+- Adjusted the digital time area so the seven-segment digits use a bottom offset locked to `10cqw`, matching 10% of the screen width.
+- Added runtime layout syncing for the date label so its width follows the span from the `月` button left edge to the `专注` button right edge, with proportional font sizing.
+- Reduced the individual top button background size and added a shared pill-shaped control frame behind all three buttons.
+- Local command-based verification could not be run in this Codex sandbox because Windows process launch was blocked by `CreateProcessAsUserW failed: 5`.
 
-## 2026-05-06 CST — Desktop device preview and starfield click effect
+## 2026-05-06 CST — Web preview digit vertical alignment tweak
 
-- Updated `web-preview` to read more like a realistic black desktop electronic clock device:
-  - Added a layered black hardware frame, subtle base/shadow, beveled rim, and glossy dark glass screen.
-  - Added embedded styling for the right-side info area and compact top-right capsule controls.
-  - Added green glow and seven-segment-style fallback font stack for the main digital/focus digits.
-  - Kept the existing digital, calendar, setup, and focus interactions in plain HTML/CSS/JS.
-- Added a fixed full-screen `canvas` overlay for click/tap starfield impacts.
-- Implemented a `requestAnimationFrame` particle burst that starts at the pointer position, sends particles outward with bright trails for about 3 seconds, and stops/clears when no bursts remain.
-- Confirmed the particle canvas uses `pointer-events: none`, so normal UI buttons can still receive interactions.
-- Ran automated verification from `/home/janwsl/workspace/fold-desk-clock`:
-  - `pwd`
-  - `git status --short --branch`
-  - `node --check web-preview/app.js`
-  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
-- `node --check web-preview/app.js` passed.
-- `git diff --check` passed.
-- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
-  - Default digital page shows a premium black desktop electronic clock device: black outer frame, glossy inset screen, large glowing green time, embedded right-side info, and top-right capsule controls without visible clipping/overlap.
-  - Programmatic pointer trigger confirmed the particle canvas draws non-empty pixels during the burst; visual inspection kept UI controls visible and unblocked.
-  - Calendar page remains framed by the device shell with readable analog clock and month grid, no visible clipping/overlap.
-  - Setup overlay remains readable/clickable inside the screen.
-  - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
-  - Browser console check reported no JavaScript errors.
+- Moved the seven-segment digital clock lower by changing its bottom anchor from `10cqw` to `2.4cqw`, aligning the digit baseline closer to the marked green guide line.
+- Kept particle effects, date placement, controls, and other fixed UI unchanged.
 
-## 2026-05-06 12:41 CST — Refined LCD web preview and clipped particles
+## 2026-05-06 CST — Android LCD UI sync attempt
 
-- Reworked the default `web-preview` digital page toward the latest LCD desktop clock reference:
-  - Removed the old right-side stacked info panel from the main clock page.
-  - Added top-left `桌面时钟` title and upper-right weekday/date text.
-  - Replaced plain glowing time text with DOM-built seven-segment LCD digits.
-  - Added inactive dark segment shapes behind every digit and active glowing green beveled segments.
-  - Preserved `HH:mm:ss` time with seconds.
-- Polished the premium black glass direction:
-  - Strengthened inner glass highlights and subtle green glass glow.
-  - Refined the top-right `时` / `月` / `专注` button strip and its supporting base detail.
-  - Lightly restyled calendar/focus surfaces to stay consistent with the dark hardware frame.
-- Moved the starfield canvas inside `.screen` and changed particle coordinates to screen-local coordinates, so bursts are clipped by the simulated device glass instead of drawing across the whole browser viewport.
-- Kept the canvas `pointer-events: none` so page buttons remain clickable.
-- Ran automated verification from `/home/janwsl/workspace/fold-desk-clock`:
-  - `node --check web-preview/app.js` passed.
-  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md` passed.
-- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
-  - Default digital page follows the latest reference more closely: black rounded glass device, top-left `桌面时钟`, top-right `时` / `月` / `专注` controls with visible support/base detail, upper-right date, no old right-side info box dominance.
-  - Main time is rendered as true seven-segment LCD digits with dark inactive segments and glowing green active segments.
-  - Programmatic pointer trigger and visual inspection confirmed the starfield effect is clipped inside the simulated screen/device glass instead of spilling across the browser viewport; controls remain visible/unblocked.
-  - Calendar page remains framed by the refined device shell with readable analog clock and month grid, no visible clipping/overlap.
-  - Setup overlay remains readable/clickable inside the screen.
-  - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
-  - Browser console check reported no JavaScript errors.
-- No Android files were modified and no APK rebuild was attempted.
+- Updated the Android native `MainActivity.java` digital page to use a Canvas-rendered seven-segment `HH:mm:ss` clock instead of plain text.
+- Added dark inactive segments, bright green active segments, glow/shadow treatment, top-left title, upper-right English weekday/date, and a shared top-control base behind `时` / `月` / `专注`.
+- Added native click/tap starfield-style particles with multi-color sparks, roughly matching the web-preview interaction style.
+- Kept calendar, countdown setup, focus countdown, fullscreen, keep-awake, and landscape behavior intact.
+- Attempted to run the APK build from this Codex desktop sandbox, but Windows process launch is blocked here with `CreateProcessAsUserW failed: 5`; APK rebuild could not be completed in this environment.
+- Synced the Android source change to GitHub `main` in commit `bf8e31c663feab2ef97616a5d51a8a752b9dd0ca`.
 
-## 2026-05-06 13:25 CST — Reference proportion LCD web preview polish
+## 2026-05-06 CST — Fresh Android APK build with brightness gesture
 
-- Enlarged the `web-preview` segmented `HH:mm:ss` clock so the LCD digits dominate the lower/middle screen more closely to the reference while staying inside the simulated glass.
-- Removed the obvious white diagonal/large glass reflection treatment from the main screen layer.
-- Added a slow, subtle black/dim-green breathing gradient behind the main clock digits.
-- Changed the click/tap impact burst from green-only particles to a tasteful multi-color palette with occasional white spark highlights, while keeping the canvas clipped to `.screen` and non-interactive.
-- Preserved calendar, setup, and focus UI structure and interactions.
-- Ran required automated verification from `/home/janwsl/workspace/fold-desk-clock`:
-  - `pwd`
-  - `git status --short --branch`
-  - `node --check web-preview/app.js`
-  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
-- `node --check web-preview/app.js` passed.
-- `git diff --check` passed.
-- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
-  - Default digital page now uses much larger segmented digits that dominate the device face while remaining unclipped.
-  - No obvious white diagonal/glass reflection streak remains; the background is black with subtle dim-green breathing gradients.
-  - Particle burst was verified by canvas sampling as multi-color, with many distinct color buckets, and remains clipped to `.screen`.
-  - Calendar page, focus setup overlay, and focus countdown page remain readable and usable.
-  - Browser console reported no JavaScript errors.
-- No Android files, build scripts, Gradle files, dist outputs, package files, or unrelated docs were modified.
-- Final commit/push completed by Hermes after verification.
+- Confirmed the installed APK issue was caused by `dist/FoldDeskClock-debug.apk` still being the old 08:20 build while local source already contained newer LCD work.
+- Added hidden in-app brightness control: press/drag vertically inside the left 20% of the screen; swipe up to brighten and down to dim. This adjusts only the current app window brightness.
+- Kept the hidden brightness gesture from spawning click particles, while normal taps elsewhere still trigger the starfield effect.
+- Bumped Android version to `versionCode 2` / `versionName 0.2.0` in Gradle and the manual fallback packaging path so device installs clearly update over the old APK.
+- Rebuilt the debug APK successfully with `./build-apk.sh`.
+- Verified outputs exist at `dist/FoldDeskClock-debug.apk` and `android-app/app/build/outputs/apk/debug/app-debug.apk`; both are 23 KB with timestamp 2026-05-06 22:57 CST.
+- Verified `apksigner verify --verbose --print-certs` passes with v2/v3 signatures.
+- Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='2'`, and `versionName='0.2.0'`.
+- APK SHA256: `46810278b8b44d0d1afd8bea722fe2d5ec2858ad2e644085c6a5a1072ec77235`.
