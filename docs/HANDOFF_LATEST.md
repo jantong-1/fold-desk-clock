@@ -2,11 +2,11 @@
 
 ## Last Updated
 
-2026-05-06 08:58 CST
+2026-05-06 09:31 CST
 
 ## Last Session Goal
 
-Move the active Fold Desk Clock workflow to the WSL-local project path and add sensor-based landscape rotation so the app works when the Fold6 is flipped into tent mode.
+Update `web-preview/` so the browser preview visually matches the current Android native Canvas UI, then sync the change to GitHub.
 
 ## Active Project Path
 
@@ -22,82 +22,65 @@ Ongoing build/development workflow should use the WSL path above. Do not use the
 
 ## Completed
 
-- Confirmed the active repository root is `/home/janwsl/workspace/fold-desk-clock`.
-- Confirmed Git repository is intact on branch `main`.
-- Updated `build-apk.sh` to use WSL-local toolchain cache by default:
-  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/jdk-17`
-  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/gradle-8.7`
-  - `/home/janwsl/workspace/.agent-cache/fold-desk-clock-build/android-sdk`
-- Installed/verified the WSL-local Android build toolchain without relying on the old Windows-mounted cache.
-- Updated `MainActivity` from fixed landscape:
-  - `ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE`
-  to sensor landscape:
-  - `ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE`
-- Updated manifest activity orientation from:
-  - `android:screenOrientation="landscape"`
-  to:
-  - `android:screenOrientation="sensorLandscape"`
-- Kept the app landscape-only while allowing reverse landscape for inverted/tent-mode use.
-- Kept fullscreen, immersive UI, and keep-screen-on behavior unchanged.
+- Used `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java` as the visual source of truth without modifying Android files.
+- Updated the web preview digital clock to display seconds as `H:mm:ss`.
+- Reworked `web-preview/styles.css` around Android Canvas proportions:
+  - Digital title/time/right info column.
+  - Top-right `时` / `月` / `专注` controls.
+  - Analog clock and month calendar placement.
+  - Focus countdown status, large timer, progress bar, and action buttons.
+  - Setup overlay and panel proportions.
+- Added JS fitting for large digital/focus text so browser font metrics stay within the intended areas.
+- Kept interactions working for page switching, setup duration buttons, start/pause/resume/end focus flow.
+- Changed focus completion to remain on the native-style focus page rather than showing the old separate completion card.
+- Updated the task/dev-log/handoff docs.
 
 ## Modified Files
 
-- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
-- `android-app/app/src/main/AndroidManifest.xml`
-- `build-apk.sh`
-- `build-apk-win.bat`
-- `docs/AI_STATE.md`
+- `web-preview/styles.css`
+- `web-preview/app.js`
 - `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
 
-## APK Output
-
-WSL path:
-
-- `/home/janwsl/workspace/fold-desk-clock/dist/FoldDeskClock-debug.apk`
-
-Source build output:
-
-- `/home/janwsl/workspace/fold-desk-clock/android-app/app/build/outputs/apk/debug/app-debug.apk`
-
-Current size:
-
-- 19 KB
-
-SHA256:
-
-- `50c55d2d2ba00f9d6977e5430ebd3c995a6d8a316ca35f2b275b17aa92515854`
-
-## Build Command
-
-From WSL project root:
-
-```bash
-cd /home/janwsl/workspace/fold-desk-clock
-./build-apk.sh
-```
-
 ## Checks Run
 
-- `pwd` — confirmed `/home/janwsl/workspace/fold-desk-clock`.
-- `git status --short --branch` — branch `main`; working tree has the current uncommitted task changes.
-- `./build-apk.sh` — BUILD SUCCESSFUL via the standard Android Gradle Plugin path using WSL-local toolchain cache.
-- `ls -lh dist/FoldDeskClock-debug.apk android-app/app/build/outputs/apk/debug/app-debug.apk` — both outputs exist and are 19 KB.
-- `apksigner verify --verbose --print-certs dist/FoldDeskClock-debug.apk` — verifies with v2/v3 signatures.
-- `aapt dump badging dist/FoldDeskClock-debug.apk` — confirms package `com.ybblh2.folddeskclock`, launcher `com.ybblh2.folddeskclock.MainActivity`, and landscape feature.
-- `zipalign -c -p 4 dist/FoldDeskClock-debug.apk` — passed.
+From `/home/janwsl/workspace/fold-desk-clock`:
 
-## Device Install / Tent-Mode Verification
+```bash
+pwd
+git status --short --branch
+node --check web-preview/app.js
+git diff --check -- web-preview/app.js web-preview/styles.css docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md
+```
 
-- Not verified locally because no Android device is connected to this WSL environment.
-- User should install the new APK on Samsung Fold6, open the app, then flip the phone into inverted tent mode.
-- Expected behavior: the app remains landscape but rotates 180 degrees to match the physical orientation.
+Results:
+
+- `pwd` confirmed `/home/janwsl/workspace/fold-desk-clock`.
+- `node --check web-preview/app.js` passed.
+- `git diff --check` passed.
+
+## Browser Visual QA
+
+Browser QA was completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`.
+
+Verified:
+
+1. Digital page shows seconds (`H:mm:ss`), large green time, black background, right info column, and top-right controls without visible clipping/overlap.
+2. Calendar page shows analog clock left and month calendar right, red current day, black background, and no visible clipping/overlap.
+3. Setup overlay opens with Android-like centered dark panel and readable/clickable duration/start/cancel controls.
+4. Focus mode starts and shows black background, status near top, large green countdown, lower progress bar, and pause/end buttons without visible clipping/overlap.
+5. Browser console reported no JavaScript errors.
+
+## GitHub Sync
+
+- Commit created and pushed to GitHub.
+- Local branch status after push was clean and tracking `origin/main`.
 
 ## Open Issues
 
-- Physical Fold6 tent-mode verification pending.
-- GitHub push/sync remains blocked until GitHub authentication is configured in WSL.
+- Physical Fold6 device verification for Android APK remains separate from this web-preview-only task.
+- No APK rebuild was required or performed in this round because Android native files were not changed.
 
 ## New Session Startup Instruction
 
@@ -107,4 +90,4 @@ Read only:
 3. `docs/current_task.md`
 4. `docs/HANDOFF_LATEST.md`
 
-Do not read other docs unless `docs/current_task.md` explicitly requires them.
+Do not read other docs unless `docs/current_task.md` explicitly requires it.

@@ -64,3 +64,24 @@
 - Verified APK outputs at `dist/FoldDeskClock-debug.apk` and `android-app/app/build/outputs/apk/debug/app-debug.apk`; both are 19 KB.
 - Verified `apksigner verify --verbose --print-certs` with v2/v3 signatures, `aapt dump badging`, and `zipalign -c -p 4`.
 - APK SHA256: `50c55d2d2ba00f9d6977e5430ebd3c995a6d8a316ca35f2b275b17aa92515854`.
+
+## 2026-05-06 CST — Web preview matched to Android Canvas UI
+
+- Updated `web-preview` digital clock formatting from `H:mm` to Android-style `H:mm:ss`.
+- Reworked the preview CSS to use Android Canvas proportions for the digital page, calendar page, focus page, top-right controls, and setup overlay.
+- Kept the preview dependency-free with plain HTML/CSS/JS.
+- Added JS text fitting so the large seconds-inclusive digital time stays inside the left content area before the right info column.
+- Adjusted focus completion behavior to stay on the native-style focus page instead of showing a separate completion card.
+- Ran required verification from `/home/janwsl/workspace/fold-desk-clock`:
+  - `pwd`
+  - `git status --short --branch`
+  - `node --check web-preview/app.js`
+  - `git diff --check -- web-preview/app.js web-preview/styles.css docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
+- `node --check web-preview/app.js` passed.
+- `git diff --check` passed.
+- Browser visual QA passed through the Hermes browser tool on local HTTP preview:
+  - Digital page: seconds displayed, large green time, black background, right info column, no clipping/overlap.
+  - Calendar page: analog clock left, month calendar right, red current day, no clipping/overlap.
+  - Setup overlay: Android-like centered panel with readable/clickable controls.
+  - Focus page: black background, status near top, large green countdown, progress bar, pause/end buttons, no clipping/overlap.
+- Browser console check reported no JavaScript errors.

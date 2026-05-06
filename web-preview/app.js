@@ -25,6 +25,8 @@ const endButton = document.getElementById("endButton");
 const completionPanel = document.getElementById("completionPanel");
 const repeatButton = document.getElementById("repeatButton");
 const returnButton = document.getElementById("returnButton");
+const timeArea = document.querySelector(".time-area");
+const focusPage = document.querySelector(".focus-page");
 
 const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 let activePage = "digital";
@@ -39,7 +41,7 @@ function pad(value) {
 }
 
 function formatClockTime(date) {
-  return `${date.getHours()}:${pad(date.getMinutes())}`;
+  return `${date.getHours()}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function formatDuration(totalSeconds) {
@@ -56,6 +58,7 @@ function showPage(pageName) {
   digitalButton.classList.toggle("is-active", pageName === "digital");
   calendarButton.classList.toggle("is-active", pageName === "calendar");
   document.querySelector(".display-controls").hidden = pageName === "focus";
+  fitDisplayText();
 }
 
 function updateClock() {
@@ -69,6 +72,7 @@ function updateClock() {
   secondHand.style.transform = `translateX(-50%) rotate(${seconds * 6}deg)`;
   minuteHand.style.transform = `translateX(-50%) rotate(${minutes * 6}deg)`;
   hourHand.style.transform = `translateX(-50%) rotate(${hours * 30}deg)`;
+  fitDisplayText();
 }
 
 function buildCalendar() {
@@ -131,13 +135,15 @@ function renderFocus() {
   pauseButton.textContent = isPaused ? "继续" : "暂停";
   const progress = focusTotalSeconds === 0 ? 0 : (focusRemainingSeconds / focusTotalSeconds) * 100;
   focusProgress.style.width = `${Math.max(0, progress)}%`;
+  fitDisplayText();
 }
 
 function completeFocus() {
   clearFocusTimer();
   focusRemainingSeconds = 0;
+  isPaused = true;
   renderFocus();
-  completionPanel.hidden = false;
+  completionPanel.hidden = true;
 }
 
 function tickFocus() {
@@ -175,10 +181,33 @@ function endFocus() {
 
 function togglePause() {
   if (activePage !== "focus" || focusRemainingSeconds === 0) {
+    if (activePage === "focus" && focusRemainingSeconds === 0) {
+      startFocus(selectedMinutes);
+    }
     return;
   }
   isPaused = !isPaused;
   renderFocus();
+}
+
+function fitTextToBox(element, box, maxCqh, minCqh) {
+  if (!element || !box) {
+    return;
+  }
+  const boxRect = box.getBoundingClientRect();
+  const screenHeight = document.querySelector(".screen").getBoundingClientRect().height;
+  let size = screenHeight * maxCqh;
+  const minimum = screenHeight * minCqh;
+  element.style.fontSize = `${size}px`;
+  while ((element.scrollWidth > boxRect.width || element.scrollHeight > boxRect.height) && size > minimum) {
+    size -= screenHeight * 0.015;
+    element.style.fontSize = `${size}px`;
+  }
+}
+
+function fitDisplayText() {
+  fitTextToBox(digitalTime, timeArea, 0.68, 0.4);
+  fitTextToBox(focusTime, focusPage, 0.55, 0.4);
 }
 
 digitalButton.addEventListener("click", () => showPage("digital"));
@@ -228,4 +257,6 @@ document.addEventListener("keydown", (event) => {
 buildCalendar();
 updateSelectedDuration();
 updateClock();
+fitDisplayText();
+new ResizeObserver(fitDisplayText).observe(document.querySelector(".screen"));
 setInterval(updateClock, 1000);
