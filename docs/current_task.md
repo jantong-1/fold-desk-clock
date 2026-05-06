@@ -1,10 +1,14 @@
-# Current Task — Build Android Debug APK MVP
+# Current Task — Fix APK Install Failure
 
-Last updated: 2026-05-06 00:43 CST
+Last updated: 2026-05-06 CST
 
 ## Task Name
 
-Create first installable Android debug APK for Fold Desk Clock.
+Make `dist/FoldDeskClock-debug.apk` install reliably on Android/Fold6.
+
+## User Report
+
+用户反馈：打包出来的 APK 无法安装，并且文件只有约 16 KB。当前 `dist/FoldDeskClock-debug.apk` 是手工 Gradle 任务用 `aapt2` / `javac` / `d8` / `zipalign` / `apksigner` 组装出的极简 APK，体积 16,787 bytes。虽然本地 `aapt dump badging` 能识别、`apksigner verify` 可通过 v2/v3，但真机安装失败，说明当前手工打包链路不够可靠，不能只用“非零大小”作为验收。
 
 ## Read First
 
@@ -12,162 +16,97 @@ Read only these files before implementation:
 1. `AGENTS.md`
 2. `docs/AI_STATE.md`
 3. `docs/current_task.md`
-4. `docs/app_design.md`
-5. Existing `web-preview/index.html`, `web-preview/styles.css`, `web-preview/app.js` only as visual/interaction reference.
+4. `docs/HANDOFF_LATEST.md`
+5. `android-app/settings.gradle`
+6. `android-app/build.gradle`
+7. `android-app/app/build.gradle`
+8. `android-app/app/src/main/AndroidManifest.xml`
+9. `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
+10. `build-apk.sh`
+11. `build-apk-win.bat`
+12. `docs/11_dev_log.md`
 
-Do not read unrelated historical files.
+Do not read unrelated historical files unless a command error specifically requires it.
 
 ## Goal
 
-Create a minimal native Android project that builds an installable debug APK for Samsung Galaxy Z Fold6. The APK should provide the same core MVP experience as the browser preview:
+Replace the brittle 16 KB manually packaged APK with a normal Android debug APK that is much more likely to install on a Samsung Galaxy Z Fold6. Keep the app behavior/UI unchanged unless a manifest/build fix is required.
 
-- Apple StandBy-style black landscape desk clock.
-- Big digital clock page.
-- Analog clock + full current-month calendar page.
-- Countdown setup.
-- Big focus countdown.
-
-## Build Environment Available
-
-A portable build environment exists outside the repo:
-
-- `JAVA_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/jdk-17`
-- `ANDROID_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/android-sdk`
-- `GRADLE=/mnt/d/Project/.agent-cache/fold-desk-clock-build/gradle-8.7/bin/gradle`
-- Installed SDK: `platforms;android-35`, `build-tools;35.0.0`, `platform-tools`.
-
-Use these env vars in commands if needed:
-
-```bash
-export JAVA_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/jdk-17
-export ANDROID_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/android-sdk
-export ANDROID_SDK_ROOT=$ANDROID_HOME
-export PATH=$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:/mnt/d/Project/.agent-cache/fold-desk-clock-build/gradle-8.7/bin:$PATH
-```
-
-## Allowed Files to Create/Modify
-
-You may create/modify only:
+## Allowed Files to Modify
 
 - `android-app/settings.gradle`
 - `android-app/build.gradle`
 - `android-app/app/build.gradle`
 - `android-app/app/src/main/AndroidManifest.xml`
-- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
-- `android-app/app/src/main/res/values/strings.xml`
-- `android-app/app/src/main/res/values/colors.xml`
-- `android-app/app/src/main/res/values/styles.xml`
+- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java` only if compilation requires it
+- `android-app/app/src/main/res/**` only if a minimal Android resource is required for normal packaging, e.g. launcher icon or values resource
 - `android-app/README.md`
 - `build-apk.sh`
 - `build-apk-win.bat`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
 
-If a minimal Android resource file is absolutely required for build correctness, create it under `android-app/app/src/main/res/` and document why in `docs/11_dev_log.md`.
+Do not modify `web-preview/`.
 
-Do not modify `web-preview/` in this task.
+## Implementation Guidance
 
-## Implementation Requirements
+Preferred fix:
 
-Prefer a simple native Android Java implementation with a custom `View`, not Compose/Kotlin, to keep dependencies light.
+1. Use the standard Android Gradle Plugin (`com.android.application`) and normal `:app:assembleDebug` packaging if available or downloadable in the current environment.
+2. Keep Java/custom View implementation; do not introduce Kotlin, Compose, Flutter, React Native, or external UI dependencies.
+3. Configure:
+   - namespace/package `com.ybblh2.folddeskclock`
+   - compileSdk 35
+   - minSdk 26
+   - targetSdk 35
+   - debug signing/default debug build is fine
+4. Ensure manifest remains installable:
+   - `android:exported="true"` for launcher activity
+   - landscape orientation
+   - no unnecessary permissions
+5. Update `build-apk.sh` so it builds with the fixed Gradle path and copies the real debug APK to `dist/FoldDeskClock-debug.apk`.
 
-Recommended approach:
+Fallback if AGP cannot be used after reasonable attempt:
 
-- Gradle Android application project under `android-app/`.
-- Package: `com.ybblh2.folddeskclock`.
-- App label: `Fold Desk Clock`.
-- minSdk: 26 or lower if convenient.
-- target/compile SDK: 35.
-- MainActivity in Java.
-- Custom View draws all screens using Canvas/Paint.
+- Keep manual packaging but improve install compatibility:
+  - enable v1 + v2 + v3 signing explicitly where supported
+  - verify zip alignment and signing with JAVA_HOME/PATH set
+  - add any missing manifest/resource requirements discovered from build tools
+  - document why AGP was not used and exactly what changed
 
-## Android UI Requirements
+## Required Verification
 
-### General
-
-- Force landscape orientation in manifest/activity.
-- Keep screen on while the app is open.
-- Black background.
-- Hide action bar/title bar/status/nav bars as much as practical for MVP immersive feel.
-- Work offline; no permissions required for the first APK.
-
-### Screen 1 — Big Digital Clock
-
-- Very large soft-green digital time, similar to browser preview/Apple StandBy.
-- Small right-side date/weather/alarm placeholders.
-- Tap controls or zones may switch screen/open setup.
-
-### Screen 2 — Analog Clock + Month Calendar
-
-- Left analog clock with white tick marks/numbers and red/orange second hand.
-- Right full current month grid in Chinese weekday order: `日 一 二 三 四 五 六`.
-- Month title in red/accent color.
-- Today highlighted in red.
-
-### Screen 3 — Countdown Setup
-
-- Simple overlay/panel.
-- Selected duration shown as `25:00`.
-- Quick durations: 5, 15, 25, 45, 60 minutes.
-- -5/+5 adjustment.
-- Start focus and cancel.
-
-### Screen 4 — Focus Countdown
-
-- Big countdown digits.
-- Status text `专注中`, `已暂停`, or `专注完成`.
-- Pause/resume and end controls.
-- Progress bar.
-- Completion state with repeat/return behavior if practical.
-
-## Interaction Requirements
-
-Because this is a quick installable MVP, simple touch zones are acceptable:
-
-- Tap top/right or explicit drawn buttons to switch clock/calendar/open focus setup.
-- In setup, tap quick duration areas and start/cancel buttons.
-- In focus, tap pause/end buttons.
-
-The UI does not need to be perfect, but must be installable and usable enough for Fold6 visual testing.
-
-## Build Script Requirements
-
-Create `build-apk.sh` that:
-
-1. Exports the portable JAVA_HOME/ANDROID_HOME/PATH values listed above.
-2. Runs Gradle from repo root or android-app root.
-3. Builds debug APK.
-4. Copies the resulting APK to a convenient stable output path:
-   - `dist/FoldDeskClock-debug.apk`
-
-Create `build-apk-win.bat` that can be double-clicked from Windows and invokes WSL to run `build-apk.sh` for this project path.
-
-## Verification
-
-Run:
+Run from repo root:
 
 ```bash
 ./build-apk.sh
 ```
 
-Verify:
+Then verify:
 
-- `dist/FoldDeskClock-debug.apk` exists.
-- APK file size is non-zero.
-- `android-app/app/build/outputs/apk/debug/app-debug.apk` exists.
+```bash
+export JAVA_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/jdk-17
+export ANDROID_HOME=/mnt/d/Project/.agent-cache/fold-desk-clock-build/android-sdk
+export ANDROID_SDK_ROOT=$ANDROID_HOME
+export PATH=$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/35.0.0:/mnt/d/Project/.agent-cache/fold-desk-clock-build/gradle-8.7/bin:$PATH
+ls -lh dist/FoldDeskClock-debug.apk android-app/app/build/outputs/apk/debug/app-debug.apk
+apksigner verify --verbose --print-certs dist/FoldDeskClock-debug.apk
+aapt dump badging dist/FoldDeskClock-debug.apk
+```
 
-## Documentation Updates
+If `adb devices` shows a connected device, also run:
 
-At completion:
+```bash
+adb install -r dist/FoldDeskClock-debug.apk
+```
 
-1. Append a concise entry to `docs/11_dev_log.md`.
-2. Update `docs/HANDOFF_LATEST.md` with changed files, build command, APK path, checks run, and open issues.
+If no device is connected, state that install-on-device could not be verified locally.
 
 ## Definition of Done
 
-Done when:
-
-- Android project exists under `android-app/`.
 - `./build-apk.sh` succeeds.
-- `dist/FoldDeskClock-debug.apk` exists and is installable as a debug APK.
-- Dev log and handoff are updated.
+- `dist/FoldDeskClock-debug.apk` exists and is no longer just the brittle 16 KB manual package, unless fallback is explicitly justified.
+- `apksigner verify` passes.
+- `aapt dump badging` shows package `com.ybblh2.folddeskclock` and launcher activity.
+- If device is connected, `adb install -r` succeeds; otherwise clearly mark as not device-verified.
+- `docs/11_dev_log.md` and `docs/HANDOFF_LATEST.md` are updated.

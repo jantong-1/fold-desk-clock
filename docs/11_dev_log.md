@@ -29,3 +29,13 @@
 - Added `build-apk.sh` and `build-apk-win.bat`.
 - Built and verified debug APK at `dist/FoldDeskClock-debug.apk`.
 - APK package: `com.ybblh2.folddeskclock`, version `0.1.0`, min SDK 26, target SDK 35.
+
+## 2026-05-06 CST — APK install packaging fix
+
+- Replaced the app module's custom Gradle task graph with the standard Android Gradle Plugin `com.android.application` configuration.
+- Moved Android package identity into Gradle `namespace` / `applicationId` and removed manifest-level `uses-sdk` duplication.
+- Updated `build-apk.sh` to run normal `:app:assembleDebug`, copy `app-debug.apk` to `dist/FoldDeskClock-debug.apk`, and keep a direct Android build-tools fallback only if Gradle/AGP fails.
+- Added explicit debug signing scheme flags in Gradle config for v2/v3 compatibility.
+- Verified `./build-apk.sh` completed via standard AGP path, producing a 19 KB debug APK at `dist/FoldDeskClock-debug.apk`.
+- Verified `apksigner verify --verbose --print-certs`, `aapt dump badging`, and `zipalign -c -p 4`; package is `com.ybblh2.folddeskclock` with launcher activity `com.ybblh2.folddeskclock.MainActivity`.
+- `adb devices` shows no connected Android device locally, so install-on-device remains unverified in this environment.

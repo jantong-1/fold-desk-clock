@@ -1,160 +1,30 @@
 plugins {
-    id "base"
+    id "com.android.application"
 }
 
-def sdkRoot = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
-if (sdkRoot == null || sdkRoot.trim().isEmpty()) {
-    throw new GradleException("ANDROID_HOME or ANDROID_SDK_ROOT must point to the Android SDK.")
-}
+android {
+    namespace "com.ybblh2.folddeskclock"
+    compileSdk 35
 
-def buildToolsDir = file("${sdkRoot}/build-tools/35.0.0")
-def androidJar = file("${sdkRoot}/platforms/android-35/android.jar")
-def outDir = layout.buildDirectory.dir("manual-android").get().asFile
-def compiledResDir = file("${outDir}/compiled-res")
-def generatedDir = file("${outDir}/generated")
-def classesDir = file("${outDir}/classes")
-def dexDir = file("${outDir}/dex")
-def unsignedApk = file("${outDir}/FoldDeskClock-unsigned.apk")
-def unalignedApk = file("${outDir}/FoldDeskClock-debug-unaligned.apk")
-def debugApk = file("${buildDir}/outputs/apk/debug/app-debug.apk")
-def keystoreFile = file("${buildDir}/debug.keystore")
+    defaultConfig {
+        applicationId "com.ybblh2.folddeskclock"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "0.1.0"
+    }
 
-tasks.register("compileResources") {
-    inputs.dir("src/main/res")
-    outputs.dir(compiledResDir)
-    doLast {
-        delete compiledResDir
-        compiledResDir.mkdirs()
-        exec {
-            commandLine "${buildToolsDir}/aapt2", "compile",
-                    "--dir", file("src/main/res"),
-                    "-o", compiledResDir
+    signingConfigs {
+        debug {
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
         }
     }
 }
-
-tasks.register("linkResources") {
-    dependsOn "compileResources"
-    inputs.file("src/main/AndroidManifest.xml")
-    inputs.dir(compiledResDir)
-    outputs.file(unsignedApk)
-    outputs.dir(generatedDir)
-    doLast {
-        delete generatedDir
-        generatedDir.mkdirs()
-        unsignedApk.parentFile.mkdirs()
-        exec {
-            commandLine "${buildToolsDir}/aapt2", "link",
-                    "-I", androidJar,
-                    "--manifest", file("src/main/AndroidManifest.xml"),
-                    "--java", generatedDir,
-                    "--min-sdk-version", "26",
-                    "--target-sdk-version", "35",
-                    "--version-code", "1",
-                    "--version-name", "0.1.0",
-                    "-o", unsignedApk
-            args fileTree(compiledResDir) { include "**/*.flat" }.files
-        }
-    }
-}
-
-tasks.register("compileJava") {
-    dependsOn "linkResources"
-    inputs.dir("src/main/java")
-    inputs.dir(generatedDir)
-    outputs.dir(classesDir)
-    doLast {
-        delete classesDir
-        classesDir.mkdirs()
-        def sources = fileTree("src/main/java") { include "**/*.java" }.files +
-                fileTree(generatedDir) { include "**/*.java" }.files
-        exec {
-            commandLine System.getenv("JAVA_HOME") ? "${System.getenv("JAVA_HOME")}/bin/javac" : "javac",
-                    "-encoding", "UTF-8",
-                    "-source", "8",
-                    "-target", "8",
-                    "-bootclasspath", androidJar,
-                    "-d", classesDir
-            args sources
-        }
-    }
-}
-
-tasks.register("dexDebug") {
-    dependsOn "compileJava"
-    inputs.dir(classesDir)
-    outputs.dir(dexDir)
-    doLast {
-        delete dexDir
-        dexDir.mkdirs()
-        exec {
-            commandLine "${buildToolsDir}/d8",
-                    "--min-api", "26",
-                    "--output", dexDir
-            args fileTree(classesDir) { include "**/*.class" }.files
-        }
-    }
-}
-
-tasks.register("packageDebug") {
-    dependsOn "dexDebug"
-    inputs.file(unsignedApk)
-    inputs.dir(dexDir)
-    outputs.file(unalignedApk)
-    doLast {
-        copy {
-            from unsignedApk
-            into unalignedApk.parentFile
-            rename { unalignedApk.name }
-        }
-        ant.zip(destfile: unalignedApk, update: true) {
-            fileset(dir: dexDir) {
-                include(name: "classes.dex")
-            }
-        }
-    }
-}
-
-tasks.register("ensureDebugKeystore") {
-    outputs.file(keystoreFile)
-    doLast {
-        if (!keystoreFile.exists()) {
-            keystoreFile.parentFile.mkdirs()
-            exec {
-                commandLine System.getenv("JAVA_HOME") ? "${System.getenv("JAVA_HOME")}/bin/keytool" : "keytool",
-                        "-genkeypair",
-                        "-keystore", keystoreFile,
-                        "-storepass", "android",
-                        "-keypass", "android",
-                        "-alias", "androiddebugkey",
-                        "-keyalg", "RSA",
-                        "-keysize", "2048",
-                        "-validity", "10000",
-                        "-dname", "CN=Android Debug,O=Android,C=US"
-            }
-        }
-    }
-}
-
-tasks.register("assembleDebug") {
-    dependsOn "packageDebug", "ensureDebugKeystore"
-    outputs.file(debugApk)
-    doLast {
-        debugApk.parentFile.mkdirs()
-        exec {
-            commandLine "${buildToolsDir}/zipalign",
-                    "-f", "4",
-                    unalignedApk,
-                    debugApk
-        }
-        exec {
-            commandLine "${buildToolsDir}/apksigner", "sign",
-                    "--ks", keystoreFile,
-                    "--ks-pass", "pass:android",
-                    "--key-pass", "pass:android",
-                    "--out", debugApk,
-                    debugApk
-        }
-    }
-}
-
