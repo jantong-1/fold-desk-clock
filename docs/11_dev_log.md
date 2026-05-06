@@ -110,3 +110,30 @@
   - Setup overlay remains readable/clickable inside the screen.
   - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
   - Browser console check reported no JavaScript errors.
+
+## 2026-05-06 12:41 CST — Refined LCD web preview and clipped particles
+
+- Reworked the default `web-preview` digital page toward the latest LCD desktop clock reference:
+  - Removed the old right-side stacked info panel from the main clock page.
+  - Added top-left `桌面时钟` title and upper-right weekday/date text.
+  - Replaced plain glowing time text with DOM-built seven-segment LCD digits.
+  - Added inactive dark segment shapes behind every digit and active glowing green beveled segments.
+  - Preserved `HH:mm:ss` time with seconds.
+- Polished the premium black glass direction:
+  - Strengthened inner glass highlights and subtle green glass glow.
+  - Refined the top-right `时` / `月` / `专注` button strip and its supporting base detail.
+  - Lightly restyled calendar/focus surfaces to stay consistent with the dark hardware frame.
+- Moved the starfield canvas inside `.screen` and changed particle coordinates to screen-local coordinates, so bursts are clipped by the simulated device glass instead of drawing across the whole browser viewport.
+- Kept the canvas `pointer-events: none` so page buttons remain clickable.
+- Ran automated verification from `/home/janwsl/workspace/fold-desk-clock`:
+  - `node --check web-preview/app.js` passed.
+  - `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md` passed.
+- Hermes browser visual QA completed via local HTTP preview at `http://127.0.0.1:8123/web-preview/index.html`:
+  - Default digital page follows the latest reference more closely: black rounded glass device, top-left `桌面时钟`, top-right `时` / `月` / `专注` controls with visible support/base detail, upper-right date, no old right-side info box dominance.
+  - Main time is rendered as true seven-segment LCD digits with dark inactive segments and glowing green active segments.
+  - Programmatic pointer trigger and visual inspection confirmed the starfield effect is clipped inside the simulated screen/device glass instead of spilling across the browser viewport; controls remain visible/unblocked.
+  - Calendar page remains framed by the refined device shell with readable analog clock and month grid, no visible clipping/overlap.
+  - Setup overlay remains readable/clickable inside the screen.
+  - Focus countdown page keeps the device style with readable countdown, progress bar, and pause/end controls.
+  - Browser console check reported no JavaScript errors.
+- No Android files were modified and no APK rebuild was attempted.

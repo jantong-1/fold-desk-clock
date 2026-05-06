@@ -1,16 +1,25 @@
-# Current Task — Desktop Device Web Preview + Click Starfield Particles
+# Current Task — Refined LCD Clock Web Preview
 
 Last updated: 2026-05-06 CST
 
-Status: completed; automated checks passed; Hermes browser visual QA passed; GitHub sync pending final commit/push.
+Status: completed; automated checks passed; Hermes browser visual QA passed; GitHub sync completed.
 
 ## Task Name
 
-Update `web-preview/` to look like a realistic black desktop digital clock device and add a 3-second click/tap starfield impact effect.
+Refine `web-preview/` to match the latest LCD desktop clock reference, clip click particles to the simulated screen/device area, and preserve the button base detail.
 
-## User Request
+## User Feedback / Root Cause Notes
 
-用户提供参考图并要求：按照真实桌面电子钟风格再调整一次 `web-preview` 样式；点击屏幕时，出现灿烂的全屏粒子特效，满天星空粒子从手指点击的位置/远处向前冲击，持续 3 秒。
+The user reviewed the previous web preview and reported:
+
+1. The starfield particle effect visually extends outside the simulated phone/device screen in the browser preview.
+   - Clarification for implementation: on a real phone, app drawing cannot appear outside the physical display. The previous web preview used a viewport-wide fixed canvas, so the browser simulation was misleading. In this round, clip the particle effect to the simulated device/screen area so it cannot draw beyond the device glass/screen bounds.
+2. The digits still do not look like the reference image's real LCD/seven-segment display.
+   - The next design must use a true segmented LCD-style treatment, with inactive dark segments and active glowing green segments, instead of relying only on a normal text/font glow.
+3. The UI did not adopt the latest reference's new layout strongly enough.
+   - Rework the main clock page layout toward the provided latest reference: title top-left, nav buttons top-right, date top-right/upper-right, huge segmented digits centered/lower-left, dark premium glass panel, minimal side clutter.
+4. The small supporting/base button strip under the `时` / `月` / `专注` buttons is a good design detail.
+   - Preserve and polish this detail. It should feel like a subtle physical/soft-button base behind/under the top-right buttons.
 
 Active project path:
 
@@ -33,36 +42,11 @@ Read only these files before implementation:
 
 Do not read unrelated historical files unless a command error specifically requires it.
 
-## Goal
+## Scope
 
-First stage is web preview only. Do not modify Android or build an APK in this round.
+This round is local WSL execution only. Do not use Codex Cloud.
 
-### Visual Design Goal
-
-Redesign the browser preview toward the user's desktop digital clock reference:
-
-1. Realistic black hardware/device frame, like a premium desktop electronic clock.
-2. Dark glass / glossy inset screen surface.
-3. Subtle metal/plastic rim, bevels, inner shadows, highlights, and depth.
-4. Large glowing green seven-segment-style digital time remains the main focus.
-5. Right-side date/info area should feel embedded in the same screen, aligned and readable.
-6. Top-right `时` / `月` / `专注` controls should look like compact rounded capsule hardware/software buttons.
-7. Preserve the existing landscape phone/desk-clock preview ratio and the current clock/month/focus functionality.
-8. Keep the UI dark, high-contrast, premium, and readable.
-
-### Click/Tap Particle Goal
-
-Add a full-screen starfield impact animation:
-
-1. Trigger when the user clicks/taps anywhere on the screen.
-2. Animation duration is about 3 seconds.
-3. The click/tap position is the perspective origin / far vanishing point.
-4. Many particles should appear to rush from that point toward the viewer and outward across the full screen.
-5. Particles should become larger/brighter and leave streaks/trails, creating a "from far away rushing forward" visual.
-6. Use a full-screen canvas overlay with `requestAnimationFrame`.
-7. The overlay must not block normal UI interactions; buttons must still work.
-8. Clean up animation state after the 3-second effect so no unnecessary animation loop remains running.
-9. Keep performance reasonable; avoid external libraries.
+First stage remains web preview only. Do not modify Android native files and do not rebuild APK in this round.
 
 ## Allowed Files to Modify
 
@@ -87,16 +71,39 @@ Do not modify:
 
 Do not add React/Vue/Flutter/Compose or external dependencies.
 
-## Implementation Guidance
+## Visual Design Requirements
 
-- Keep plain HTML/CSS/JS.
-- Prefer CSS custom properties and layered pseudo-elements for glass/device depth.
-- If needed, add one canvas element for particles in `index.html`; otherwise create it from JS.
-- The particle canvas should be fixed/fullscreen with high z-index and `pointer-events: none`.
-- Use pointer/click event capture to record click position without preventing existing button handlers.
-- Consider 300-800 particles depending on performance.
-- Particle math can use normalized vectors from click origin to random screen destinations, with acceleration/scale/alpha over 3000ms.
-- Preserve existing IDs/classes and interactions unless a narrow change is needed for the visual/particle goals.
+### Main clock page
+
+Rework the default digital clock page to follow the latest reference image more closely:
+
+1. Premium black rounded hardware/glass panel filling the landscape preview.
+2. Thin metallic outer rim and glossy inner glass with subtle highlights.
+3. Top-left title: `桌面时钟`.
+4. Top-right controls: `时` / `月` / `专注`, with the previously liked under-button support/base detail preserved and refined.
+5. Upper-right date display in reference style, e.g. `WED  5 / 6` or localized equivalent if existing state prefers Chinese; it should be bold, clean, and not in a boxed side panel.
+6. Remove/reduce the old right-side stacked info panel look on the main clock page; the latest reference is cleaner and more open.
+7. Huge segmented LCD/seven-segment time should dominate the center/lower-left area.
+8. Use dark inactive segment shapes behind every digit, and bright green active segment shapes with bevel/glow/highlight, so the digits look like real LCD/LED hardware rather than plain font text.
+9. Preserve seconds in the display if the current app already shows `HH:mm:ss`.
+10. Keep landscape/Fold outer-screen composition and avoid clipping on typical browser QA viewport.
+
+### Calendar and focus pages
+
+1. Keep existing month/calendar and focus setup/countdown functionality.
+2. Restyle them enough to fit the refined black glass hardware direction.
+3. They do not need the fully segmented clock treatment unless already practical, but they must remain readable and unclipped.
+
+## Particle Requirements
+
+1. Trigger on click/tap/pointerdown.
+2. The visual should still be a starfield/particle impact from the clicked point, lasting about 3 seconds.
+3. The effect must be clipped to the simulated device/screen/glass area in `web-preview`; it must not draw outside the preview device bounds.
+4. The canvas should be positioned/sized relative to the device screen container rather than the whole browser viewport, or otherwise clipped by the device/screen container.
+5. Convert pointer coordinates correctly from viewport coordinates to screen-canvas local coordinates.
+6. Do not block normal UI button clicks.
+7. Stop the animation loop and clear particles after the effect ends.
+8. Keep performance reasonable and use no external libraries.
 
 ## Required Verification
 
@@ -109,14 +116,14 @@ node --check web-preview/app.js
 git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md
 ```
 
-Then perform browser visual QA:
+Then perform Hermes browser visual QA with a local HTTP server:
 
-1. Open `web-preview/index.html` via a local HTTP server if needed.
-2. Verify the default digital page looks like a premium black desktop electronic clock device.
-3. Click/tap the screen and verify the full-screen starfield impact runs for about 3 seconds and then clears.
-4. Verify top-right page buttons still work after/while clicking.
-5. Click calendar page and verify the device style still frames the calendar page without clipping/overlap.
-6. Open setup panel and verify it remains usable/readable.
+1. Open `http://127.0.0.1:8123/web-preview/index.html`.
+2. Verify the default digital page follows the latest reference: cleaner layout, title top-left, controls top-right with base detail, upper-right date, huge real segmented LCD-style green digits, no old side info box dominance.
+3. Trigger the particle effect and verify it stays clipped inside the device/screen area, not outside the simulated phone/clock screen.
+4. Verify top-right page buttons still work while/after triggering particles.
+5. Verify calendar page remains readable and inside the refined device frame.
+6. Verify setup panel remains usable/readable.
 7. Start focus mode and verify countdown page remains usable/readable.
 8. Check browser console for JS errors.
 
@@ -124,8 +131,10 @@ No APK rebuild is required because Android files must not be changed in this rou
 
 ## Definition of Done
 
-- `web-preview` has the desktop digital clock device visual style.
-- Click/tap starfield impact effect is implemented and lasts about 3 seconds.
+- `web-preview` main clock page matches the latest LCD desktop clock reference more closely.
+- Time digits use true segmented LCD/LED-style shapes with inactive and active segments.
+- Particle effect is clipped to the simulated screen/device area.
+- The `时` / `月` / `专注` button support/base detail is preserved and polished.
 - Existing clock/month/focus interactions still work.
 - `node --check web-preview/app.js` passes.
 - `git diff --check` passes.

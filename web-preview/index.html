@@ -11,24 +11,11 @@
       <div class="device-frame">
         <section class="screen" aria-live="polite">
           <div class="display-page digital-page is-active" data-page="digital">
+            <div class="clock-title" id="digitalStatus">桌面时钟</div>
+            <div class="date-chip" id="dateLabel">WED&nbsp;&nbsp;5 / 6</div>
             <div class="time-area">
-              <div class="clock-status" id="digitalStatus">桌面时钟</div>
-              <div class="hero-time" id="digitalTime">00:00</div>
+              <div class="lcd-time" id="digitalTime" aria-label="current time"></div>
             </div>
-            <aside class="side-info" aria-label="clock details">
-              <div>
-                <span class="info-label">日期</span>
-                <strong id="dateLabel">周一 1</strong>
-              </div>
-              <div>
-                <span class="info-label">天气</span>
-                <strong>24° 晴</strong>
-              </div>
-              <div>
-                <span class="info-label">闹钟</span>
-                <strong>6:30</strong>
-              </div>
-            </aside>
           </div>
 
           <div class="display-page calendar-page" data-page="calendar">
@@ -106,10 +93,10 @@
               </div>
             </div>
           </section>
+          <canvas class="starfield-canvas" id="starfieldCanvas" aria-hidden="true"></canvas>
         </section>
       </div>
     </main>
-    <canvas class="starfield-canvas" id="starfieldCanvas" aria-hidden="true"></canvas>
     <script src="app.js"></script>
   </body>
 </html>

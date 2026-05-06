@@ -2,11 +2,11 @@
 
 ## Last Updated
 
-2026-05-06 12:20 CST
+2026-05-06 12:45 CST
 
 ## Last Session Goal
 
-Update `web-preview/` to look like a realistic black desktop digital clock device and add a 3-second click/tap starfield impact effect.
+Refine `web-preview/` to match the latest LCD desktop clock reference, clip click particles to the simulated screen/device area, and preserve the top-right button support/base detail.
 
 ## Active Project Path
 
@@ -22,19 +22,21 @@ Ongoing build/development workflow should use the WSL path above. Do not use the
 
 ## Completed
 
-- Updated `web-preview/index.html` to include a full-screen `canvas` overlay for starfield particles.
-- Reworked `web-preview/styles.css` toward the requested premium desktop electronic clock reference:
-  - Layered black hardware frame with beveled rim, base/shadow, and inset glossy screen.
-  - Dark glass screen highlights, inner glow, and subtle green-tinted inset border.
-  - Large green digital/focus digits with stronger glow and seven-segment-style fallback font stack.
-  - Embedded right-side info panel.
-  - Compact rounded top-right `时` / `月` / `专注` capsule controls.
-  - Calendar, setup, and focus views remain framed by the same device styling.
-- Added `web-preview/app.js` starfield impact behavior:
-  - Captures `pointerdown` without preventing button handlers.
-  - Generates hundreds of particles from the pointer position.
-  - Draws outward rushing points and bright streaks on a fixed canvas for about 3 seconds.
-  - Clears finished bursts and stops the animation loop when no active particles remain.
+- Updated `web-preview/index.html`:
+  - Removed the main clock page's old right-side stacked info panel.
+  - Added a top-left `桌面时钟` title and upper-right date label.
+  - Replaced the text time mount with a segmented LCD time container.
+  - Moved the starfield canvas inside `.screen` so it is clipped by the simulated glass/device area.
+- Updated `web-preview/styles.css`:
+  - Added true seven-segment LCD digit styling with inactive dark segments and active glowing green beveled segments.
+  - Reworked the default digital page toward a cleaner reference-style layout: title top-left, controls top-right, date upper-right, huge digits centered/lower-left.
+  - Refined black glass highlights and the physical top-right button base/support detail.
+  - Lightly restyled calendar and focus pages to remain readable inside the refined frame.
+- Updated `web-preview/app.js`:
+  - Formats digital clock as `HH:mm:ss`.
+  - Builds and updates segmented digit DOM for the main clock.
+  - Sizes the starfield canvas from `.screen`, converts pointer coordinates to screen-local coordinates, ignores clicks outside the screen, and clears/stops bursts after completion.
+  - Keeps the starfield canvas non-interactive so buttons still receive clicks.
 - Updated `docs/current_task.md` and `docs/11_dev_log.md`.
 
 ## Modified Files
@@ -55,6 +57,7 @@ pwd
 git status --short --branch
 node --check web-preview/app.js
 git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md
+git diff --stat
 ```
 
 Results:
@@ -71,20 +74,22 @@ Hermes browser QA completed via local HTTP preview:
 
 Verified:
 
-1. Default digital page looks like a premium black desktop electronic clock device: black outer frame, glossy inset screen, large glowing green time, embedded right-side info panel, and compact top-right capsule controls without visible clipping/overlap.
-2. Programmatic pointer trigger confirmed the starfield canvas draws non-empty pixels during the 3-second burst; UI controls remain visible/unblocked.
-3. Calendar page remains inside the same device frame with readable analog clock and month grid, no visible clipping/overlap.
-4. Setup panel remains readable/clickable inside the screen.
-5. Focus mode countdown page remains readable and usable with progress bar plus pause/end controls.
-6. Browser console reported no JavaScript errors.
+1. Default digital page follows the latest reference more closely: black rounded glass device, top-left `桌面时钟`, top-right controls with the preserved support/base detail, upper-right date, huge segmented green digits, and no old right-side info box dominance.
+2. The time is rendered as true seven-segment LCD-style shapes with dark inactive segments and glowing green active segments.
+3. Programmatic pointer trigger and visual inspection confirmed the starfield effect is clipped inside the simulated device/screen glass instead of spilling across the browser viewport; UI controls remain visible/unblocked.
+4. Calendar page remains inside the refined device frame with readable analog clock and month grid, no visible clipping/overlap.
+5. Setup panel remains readable/clickable inside the screen.
+6. Focus countdown page remains readable and usable with progress bar plus pause/end controls.
+7. Browser console reported no JavaScript errors.
 
 ## GitHub Sync
 
-- Pending final commit/push after Hermes verification.
+- Final commit/push completed by Hermes; local branch clean tracking `origin/main`.
 
 ## Open Issues
 
 - No APK rebuild was required or performed because Android files were not changed.
+- If the user approves the web-preview direction, the Android native UI/APK can be migrated in a separate task.
 
 ## New Session Startup Instruction
 

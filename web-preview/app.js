@@ -25,12 +25,26 @@ const endButton = document.getElementById("endButton");
 const completionPanel = document.getElementById("completionPanel");
 const repeatButton = document.getElementById("repeatButton");
 const returnButton = document.getElementById("returnButton");
+const screen = document.querySelector(".screen");
 const timeArea = document.querySelector(".time-area");
 const focusPage = document.querySelector(".focus-page");
 const starfieldCanvas = document.getElementById("starfieldCanvas");
 const starfieldContext = starfieldCanvas.getContext("2d");
 
-const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const weekdayCodes = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const digitSegments = {
+  "0": ["a", "b", "c", "d", "e", "f"],
+  "1": ["b", "c"],
+  "2": ["a", "b", "d", "e", "g"],
+  "3": ["a", "b", "c", "d", "g"],
+  "4": ["b", "c", "f", "g"],
+  "5": ["a", "c", "d", "f", "g"],
+  "6": ["a", "c", "d", "e", "f", "g"],
+  "7": ["a", "b", "c"],
+  "8": ["a", "b", "c", "d", "e", "f", "g"],
+  "9": ["a", "b", "c", "d", "f", "g"]
+};
+const segmentNames = ["a", "b", "c", "d", "e", "f", "g"];
 const STARFIELD_DURATION = 3000;
 const STARFIELD_PARTICLE_COUNT = 520;
 let activePage = "digital";
@@ -48,7 +62,7 @@ function pad(value) {
 }
 
 function formatClockTime(date) {
-  return `${date.getHours()}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function formatDuration(totalSeconds) {
@@ -68,10 +82,54 @@ function showPage(pageName) {
   fitDisplayText();
 }
 
+function createSegmentedTime(value) {
+  digitalTime.replaceChildren();
+  [...value].forEach((character) => {
+    if (character === ":") {
+      const colon = document.createElement("span");
+      colon.className = "lcd-colon";
+      colon.setAttribute("aria-hidden", "true");
+      digitalTime.append(colon);
+      return;
+    }
+
+    const digit = document.createElement("span");
+    digit.className = "lcd-digit";
+    digit.dataset.value = character;
+    digit.setAttribute("aria-hidden", "true");
+    segmentNames.forEach((name) => {
+      const segment = document.createElement("span");
+      segment.className = "lcd-segment";
+      segment.dataset.segment = name;
+      digit.append(segment);
+    });
+    digitalTime.append(digit);
+  });
+}
+
+function renderSegmentedTime(value) {
+  if (digitalTime.dataset.value !== value || digitalTime.childElementCount === 0) {
+    createSegmentedTime(value);
+    digitalTime.dataset.value = value;
+  }
+
+  const digits = [...digitalTime.querySelectorAll(".lcd-digit")];
+  const values = [...value].filter((character) => character !== ":");
+  digits.forEach((digit, index) => {
+    const activeSegments = digitSegments[values[index]] || [];
+    digit.dataset.value = values[index];
+    digit.querySelectorAll(".lcd-segment").forEach((segment) => {
+      segment.classList.toggle("is-on", activeSegments.includes(segment.dataset.segment));
+    });
+  });
+  digitalTime.setAttribute("aria-label", value);
+}
+
 function updateClock() {
   const now = new Date();
-  digitalTime.textContent = formatClockTime(now);
-  dateLabel.textContent = `${weekdays[now.getDay()]} ${now.getMonth() + 1}/${now.getDate()}`;
+  const formattedTime = formatClockTime(now);
+  renderSegmentedTime(formattedTime);
+  dateLabel.textContent = `${weekdayCodes[now.getDay()]}  ${now.getMonth() + 1} / ${now.getDate()}`;
 
   const seconds = now.getSeconds();
   const minutes = now.getMinutes() + seconds / 60;
@@ -202,7 +260,7 @@ function fitTextToBox(element, box, maxCqh, minCqh) {
     return;
   }
   const boxRect = box.getBoundingClientRect();
-  const screenHeight = document.querySelector(".screen").getBoundingClientRect().height;
+  const screenHeight = screen.getBoundingClientRect().height;
   let size = screenHeight * maxCqh;
   const minimum = screenHeight * minCqh;
   element.style.fontSize = `${size}px`;
@@ -212,21 +270,33 @@ function fitTextToBox(element, box, maxCqh, minCqh) {
   }
 }
 
+function fitSegmentedClock() {
+  const areaRect = timeArea.getBoundingClientRect();
+  digitalTime.style.setProperty("--lcd-scale", "1");
+  const timeRect = digitalTime.getBoundingClientRect();
+  if (timeRect.width === 0 || timeRect.height === 0) {
+    return;
+  }
+  const scale = Math.min(1, areaRect.width / timeRect.width, areaRect.height / timeRect.height);
+  digitalTime.style.setProperty("--lcd-scale", String(Math.max(0.7, scale)));
+}
+
 function fitDisplayText() {
-  fitTextToBox(digitalTime, timeArea, 0.68, 0.4);
+  fitSegmentedClock();
   fitTextToBox(focusTime, focusPage, 0.55, 0.4);
 }
 
 function resizeStarfieldCanvas() {
   starfieldDpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.ceil(window.innerWidth * starfieldDpr);
-  const height = Math.ceil(window.innerHeight * starfieldDpr);
+  const rect = screen.getBoundingClientRect();
+  const width = Math.ceil(rect.width * starfieldDpr);
+  const height = Math.ceil(rect.height * starfieldDpr);
   if (starfieldCanvas.width !== width || starfieldCanvas.height !== height) {
     starfieldCanvas.width = width;
     starfieldCanvas.height = height;
   }
-  starfieldCanvas.style.width = `${window.innerWidth}px`;
-  starfieldCanvas.style.height = `${window.innerHeight}px`;
+  starfieldCanvas.style.width = `${rect.width}px`;
+  starfieldCanvas.style.height = `${rect.height}px`;
   starfieldContext.setTransform(starfieldDpr, 0, 0, starfieldDpr, 0, 0);
 }
 
@@ -248,12 +318,18 @@ function createStarfieldParticle(originX, originY, maxDistance) {
 }
 
 function triggerStarfieldImpact(x, y) {
+  const rect = screen.getBoundingClientRect();
+  if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+    return;
+  }
   resizeStarfieldCanvas();
-  const maxDistance = Math.hypot(window.innerWidth, window.innerHeight);
-  const particleCount = window.innerWidth < 760 ? 360 : STARFIELD_PARTICLE_COUNT;
+  const localX = x - rect.left;
+  const localY = y - rect.top;
+  const maxDistance = Math.hypot(rect.width, rect.height);
+  const particleCount = rect.width < 760 ? 360 : STARFIELD_PARTICLE_COUNT;
   const particles = [];
   for (let index = 0; index < particleCount; index += 1) {
-    particles.push(createStarfieldParticle(x, y, maxDistance));
+    particles.push(createStarfieldParticle(localX, localY, maxDistance));
   }
   starfieldBursts.push({
     startedAt: performance.now(),
@@ -298,8 +374,9 @@ function drawStarfieldParticle(particle, elapsed) {
 }
 
 function renderStarfield(now) {
+  const rect = screen.getBoundingClientRect();
   starfieldContext.setTransform(starfieldDpr, 0, 0, starfieldDpr, 0, 0);
-  starfieldContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  starfieldContext.clearRect(0, 0, rect.width, rect.height);
   starfieldContext.globalCompositeOperation = "lighter";
 
   starfieldBursts = starfieldBursts.filter((burst) => {
@@ -317,7 +394,7 @@ function renderStarfield(now) {
     return;
   }
 
-  starfieldContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  starfieldContext.clearRect(0, 0, rect.width, rect.height);
   starfieldAnimationFrame = null;
 }
 
@@ -376,5 +453,8 @@ updateSelectedDuration();
 updateClock();
 fitDisplayText();
 resizeStarfieldCanvas();
-new ResizeObserver(fitDisplayText).observe(document.querySelector(".screen"));
+new ResizeObserver(() => {
+  resizeStarfieldCanvas();
+  fitDisplayText();
+}).observe(screen);
 setInterval(updateClock, 1000);
