@@ -110,3 +110,26 @@
 - Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='3'`, and `versionName='0.2.1'`.
 - Verified `zipalign -c -p 4` passes.
 - APK SHA256: `fdb4f7eb199c09cd873d171cd65732e01d15dbf64c78bbe6db10bdce2509fde2`.
+
+## 2026-05-23 CST — Web preview layout & texture sync with Android native app
+
+- Synchronized the Web Preview (`web-preview/`) layout with the Android native app's top bar layout to match Fold6 landscape proportions.
+- Moved `桌面时钟` and `#dateLabel` onto the same horizontal row as the top controls.
+- Positioned `桌面时钟` on the top-left, and placed `#dateLabel` inside a new `.top-controls-wrapper` container immediately before the `时` / `月` / `专注` button group.
+- Removed the outdated `.side-info` container and clean-positioned the elements purely with CSS Flexbox to prevent resizing lag and coordinate mismatches.
+- Updated JavaScript `showPage` to toggle date visibility (visible only on `digital` page) and keep controls visible in all modes, matching the Android application behavior.
+- Replaced the glossy 3D segment borders, box-shadows, and yellow-green gradients with a flat-matte light pastel green background (`#e1ffb4`) and soft glowing neon filters (`filter: drop-shadow`) to match the Android native canvas drawing look.
+- Set inactive segments to have a solid dark green-grey center fill and a 1.5px semi-transparent green border outline using `inset: 1.5px` on `::before` pseudo-elements.
+- Aligned the screen background gradient precisely with the Android linear and radial gradient colors from `drawDeviceGlass`.
+- Verified Javascript syntax with `node --check` and tested the layout successfully in the Chrome browser under simulated Fold6 resolution.
+
+## 2026-06-03 CST — Android launcher icon
+
+- Added the approved Fold Desk Clock launcher icon to Android mipmap resources.
+- Preserved the approved tent/time artwork and used the rounded-outline icon variant with transparent corners.
+- Updated the Android manifest to reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`.
+- Kept existing web-preview changes untouched in this round.
+- Verified all generated icon density PNGs have the expected sizes and transparent corners.
+- Built the Android debug APK from `/mnt/d/Project/fold-desk-clock` with `./build-apk.sh`; output is `dist/FoldDeskClock-debug.apk` at 188 KB.
+- Verified the APK contains 10 `ic_launcher` resources and `aapt dump badging` reports launcher icon resources for mdpi through xxhdpi.
+- Pushed branch `codex/android-launcher-icon` and opened draft PR `https://github.com/jantong-1/fold-desk-clock/pull/1`.

@@ -2,28 +2,51 @@
 
 ## Last Updated
 
-2026-05-06 CST
+2026-06-03 CST
 
 ## Last Session Goal
 
-Fix the Android LCD digital page top-label overlap found on a Samsung Fold6 screenshot and rebuild a clearly newer APK.
+Add the approved rounded launcher icon to the Android Fold Desk Clock app and sync the change to GitHub.
 
 ## Completed
 
-- Moved `桌面时钟` out of the digit area and aligned it horizontally with the top controls.
-- Moved `WED 5 / 6` onto the same control row and positioned it immediately before the `时` button.
-- Shared the button layout calculation with the label placement so labels and controls stay aligned on Fold6 landscape sizes.
-- Kept the LCD seven-segment `HH:mm:ss` clock, starfield tap particles, and hidden left-side brightness gesture intact.
-- Bumped Android version to `versionCode 3` / `versionName 0.2.1`.
-- Rebuilt and verified a fresh debug APK.
+- Used the approved `fold-desk-clock-icon-original-rounded-outline-v3.png` image as the Android launcher icon source.
+- Generated standard Android launcher icon densities:
+  - `mipmap-mdpi` 48x48
+  - `mipmap-hdpi` 72x72
+  - `mipmap-xhdpi` 96x96
+  - `mipmap-xxhdpi` 144x144
+  - `mipmap-xxxhdpi` 192x192
+- Added both `ic_launcher.png` and `ic_launcher_round.png` for each density.
+- Updated `AndroidManifest.xml` to reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`.
+- Updated `docs/current_task.md` and `docs/11_dev_log.md` for this implementation round.
 
 ## Modified Files
 
-- `android-app/app/build.gradle`
-- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
-- `build-apk.sh`
+- `android-app/app/src/main/AndroidManifest.xml`
+- `android-app/app/src/main/res/mipmap-mdpi/ic_launcher.png`
+- `android-app/app/src/main/res/mipmap-mdpi/ic_launcher_round.png`
+- `android-app/app/src/main/res/mipmap-hdpi/ic_launcher.png`
+- `android-app/app/src/main/res/mipmap-hdpi/ic_launcher_round.png`
+- `android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png`
+- `android-app/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png`
+- `android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png`
+- `android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png`
+- `android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
+- `android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png`
+- `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
+
+## Checks Run
+
+- `git status --short --branch`
+- Python PNG check for all launcher icon densities and transparent corners.
+- Python XML parse check for `AndroidManifest.xml`.
+- `git diff --check -- android-app/app/src/main/AndroidManifest.xml docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
+- `wsl bash -lc 'cd /mnt/d/Project/fold-desk-clock && ./build-apk.sh'`
+- Python `zipfile` check confirming 10 `ic_launcher` resources are packaged in `dist/FoldDeskClock-debug.apk`.
+- `aapt dump badging dist/FoldDeskClock-debug.apk`, confirming launcher icon resources for mdpi through xxhdpi.
 
 ## APK Output
 
@@ -37,52 +60,27 @@ WSL path:
 
 Current APK:
 
-- Size: 24 KB
-- Timestamp: 2026-05-06 23:38 CST
-- SHA256: `fdb4f7eb199c09cd873d171cd65732e01d15dbf64c78bbe6db10bdce2509fde2`
+- Size: 188 KB
 - Package: `com.ybblh2.folddeskclock`
 - Version: `0.2.1`
 - Version code: `3`
+- Launcher icon resources: packaged under `res/mipmap-*-v4/ic_launcher.png`
 
-## Checks Run
+## GitHub Sync
 
-From `/mnt/d/Project/fold-desk-clock`:
+- Branch: `codex/android-launcher-icon`
+- Draft PR: `https://github.com/jantong-1/fold-desk-clock/pull/1`
 
-```bash
-./build-apk.sh
-ls -lh dist/FoldDeskClock-debug.apk android-app/app/build/outputs/apk/debug/app-debug.apk
-sha256sum dist/FoldDeskClock-debug.apk
-apksigner verify --verbose --print-certs dist/FoldDeskClock-debug.apk
-aapt dump badging dist/FoldDeskClock-debug.apk
-zipalign -c -p 4 dist/FoldDeskClock-debug.apk
-```
+## Working Tree Note
 
-Results:
-
-- `./build-apk.sh` succeeded.
-- APK outputs exist and are 24 KB.
-- `apksigner` verifies v2/v3 signatures.
-- `aapt dump badging` reports `versionCode='3'` and `versionName='0.2.1'`.
-- `zipalign` passed.
-
-## Install Note
-
-Install this exact file:
-
-- `D:\Project\fold-desk-clock\dist\FoldDeskClock-debug.apk`
-
-If the device still shows the old UI after installing, uninstall the old `Fold Desk Clock` app once, then install this APK again. The new package is version `0.2.1`, so Android should normally update it directly.
-
-## Open Issues
-
-- Visual confirmation on the Samsung Fold6 is still needed for the native LCD proportions and hidden brightness gesture feel.
+There are pre-existing uncommitted `web-preview/` changes and an untracked `v0.2.1.jpg` in the local working tree. They were not modified as part of the launcher icon task.
 
 ## New Session Startup Instruction
 
 Read only:
-1. AGENTS.md
-2. docs/AI_STATE.md
-3. docs/current_task.md
-4. docs/HANDOFF_LATEST.md
+1. `AGENTS.md`
+2. `docs/AI_STATE.md`
+3. `docs/current_task.md`
+4. `docs/HANDOFF_LATEST.md`
 
 Do not read other docs unless `docs/current_task.md` explicitly requires them.
