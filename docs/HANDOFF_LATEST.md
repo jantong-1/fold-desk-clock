@@ -66,6 +66,11 @@ Current APK:
 - Version code: `3`
 - Launcher icon resources: packaged under `res/mipmap-*-v4/ic_launcher.png`
 
+## GitHub Sync
+
+- Branch: `codex/android-launcher-icon`
+- Draft PR: `https://github.com/jantong-1/fold-desk-clock/pull/1`
+
 ## Working Tree Note
 
 There are pre-existing uncommitted `web-preview/` changes and an untracked `v0.2.1.jpg` in the local working tree. They were not modified as part of the launcher icon task.
