@@ -2,6 +2,8 @@ package com.ybblh2.folddeskclock;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -14,6 +16,7 @@ import android.graphics.Shader;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.BatteryManager;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
@@ -80,9 +83,11 @@ public class MainActivity extends Activity {
         private static final int ORANGE = Color.rgb(255, 159, 10);
         private static final long PARTICLE_DURATION_MS = 3000L;
         private static final int PARTICLE_COUNT = 520;
+        private static final long BATTERY_ANIMATION_FRAME_MS = 33L;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path segmentPath = new Path();
+        private final Path batteryClipPath = new Path();
         private final Activity activity;
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final Random random = new Random();
@@ -92,12 +97,20 @@ public class MainActivity extends Activity {
         private boolean brightnessGestureMoved = false;
         private float brightnessStartY = 0f;
         private float brightnessStartValue = 0.65f;
+        private float batteryLevel = 1f;
 
         private final Runnable ticker = new Runnable() {
             @Override public void run() {
+                updateBatteryLevel();
                 tickFocus();
                 invalidate();
                 handler.postDelayed(this, 1000);
+            }
+        };
+        private final Runnable batteryTicker = new Runnable() {
+            @Override public void run() {
+                invalidate();
+                handler.postDelayed(this, BATTERY_ANIMATION_FRAME_MS);
             }
         };
         private final Runnable particleTicker = new Runnable() {
@@ -139,11 +152,14 @@ public class MainActivity extends Activity {
             setBackgroundColor(BG);
             setFocusable(true);
             for (int i = 0; i < durationBtns.length; i++) durationBtns[i] = new RectF();
+            updateBatteryLevel();
             handler.post(ticker);
+            handler.post(batteryTicker);
         }
 
         @Override protected void onDetachedFromWindow() {
             handler.removeCallbacks(ticker);
+            handler.removeCallbacks(batteryTicker);
             handler.removeCallbacks(particleTicker);
             super.onDetachedFromWindow();
         }
@@ -162,6 +178,7 @@ public class MainActivity extends Activity {
             super.onDraw(c);
             drawDeviceGlass(c);
             if (page == 1) drawCalendarPage(c); else if (page == 2) drawFocusPage(c); else drawDigitalPage(c);
+            drawBatteryBar(c);
             drawParticles(c);
             drawControls(c);
             if (setupOpen) drawSetup(c);
@@ -178,6 +195,73 @@ public class MainActivity extends Activity {
                     Color.argb(34, 108, 150, 73), Color.TRANSPARENT, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             p.setShader(null);
+        }
+
+        private void updateBatteryLevel() {
+            if (activity == null) return;
+            Intent batteryStatus = activity.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (batteryStatus == null) return;
+            int level = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            if (level < 0 || scale <= 0) return;
+            batteryLevel = Math.max(0f, Math.min(1f, level / (float) scale));
+        }
+
+        private void drawBatteryBar(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            float barW = Math.max(5f, Math.min(8f, h * 0.014f));
+            float rightInset = Math.max(7f, h * 0.018f);
+            float top = h * 0.055f;
+            float bottom = h * 0.945f;
+            RectF rail = new RectF(w - rightInset - barW, top, w - rightInset, bottom);
+            float radius = barW * 0.8f;
+
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(null);
+            p.setColor(Color.argb(18, 255, 255, 255));
+            c.drawRoundRect(rail, radius, radius, p);
+
+            float fillHeight = Math.max(barW, rail.height() * batteryLevel);
+            RectF fill = new RectF(rail.left, rail.bottom - fillHeight, rail.right, rail.bottom);
+
+            RectF softGlow = new RectF(fill);
+            softGlow.inset(-barW * 1.15f, -barW * 1.15f);
+            p.setColor(Color.argb(38, 64, 200, 255));
+            c.drawRoundRect(softGlow, radius * 2.4f, radius * 2.4f, p);
+
+            RectF outerGlow = new RectF(fill);
+            outerGlow.inset(-barW * 2.4f, -barW * 2.4f);
+            p.setColor(Color.argb(22, 255, 79, 216));
+            c.drawRoundRect(outerGlow, radius * 3.2f, radius * 3.2f, p);
+
+            batteryClipPath.reset();
+            batteryClipPath.addRoundRect(fill, radius, radius, Path.Direction.CW);
+            c.save();
+            c.clipPath(batteryClipPath);
+            int stripes = Math.max(18, Math.round(fill.height() / Math.max(4f, barW * 0.9f)));
+            float phase = (System.currentTimeMillis() % 3200L) / 3200f;
+            float stripeH = fill.height() / stripes;
+            for (int i = 0; i < stripes; i++) {
+                float stripeBottom = fill.bottom - i * stripeH;
+                float stripeTop = fill.bottom - (i + 1f) * stripeH - 0.8f;
+                float position = stripes <= 1 ? 0f : i / (float) (stripes - 1);
+                float hue = (340f + position * 315f + phase * 360f) % 360f;
+                int color = Color.HSVToColor(238, new float[]{hue, 0.92f, 1.0f});
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(color);
+                c.drawRect(fill.left, stripeTop, fill.right, stripeBottom + 0.8f, p);
+            }
+            c.restore();
+
+            p.setColor(Color.argb(120, 255, 255, 255));
+            RectF highlight = new RectF(fill.left + barW * 0.20f, fill.top, fill.left + barW * 0.42f, fill.bottom);
+            c.drawRoundRect(highlight, radius, radius, p);
+
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, barW * 0.16f));
+            p.setColor(Color.argb(48, 255, 255, 255));
+            c.drawRoundRect(rail, radius, radius, p);
+            p.setStyle(Paint.Style.FILL);
         }
 
         private void drawDigitalPage(Canvas c) {

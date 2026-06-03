@@ -133,3 +133,19 @@
 - Built the Android debug APK from `/mnt/d/Project/fold-desk-clock` with `./build-apk.sh`; output is `dist/FoldDeskClock-debug.apk` at 188 KB.
 - Verified the APK contains 10 `ic_launcher` resources and `aapt dump badging` reports launcher icon resources for mdpi through xxhdpi.
 - Pushed branch `codex/android-launcher-icon` and opened draft PR `https://github.com/jantong-1/fold-desk-clock/pull/1`.
+
+## 2026-06-03 CST — Local rainbow battery bar preview
+
+- Added a right-edge animated rainbow battery bar to the web preview.
+- Added matching Android Canvas drawing for the rainbow battery bar.
+- Web preview uses the Battery Status API when available and falls back to a full visual bar when unavailable.
+- Android reads current battery level from `ACTION_BATTERY_CHANGED`.
+- Verified `node --check web-preview/app.js`.
+- Verified text diffs with `git diff --check`.
+- Built the Android debug APK from `/mnt/d/Project/fold-desk-clock` with `./build-apk.sh`; output is `dist/FoldDeskClock-debug.apk` at 203 KB.
+- Browser visual QA passed for digital, calendar, setup, and focus pages; GitHub sync is pending user approval.
+- After phone screenshot feedback showed the Android battery bar looked green rather than rainbow, replaced the Android bar fill with segmented animated HSV stripes and switched the glow away from green dominance.
+- Bumped Android version metadata to `versionCode 4` / `versionName 0.2.2` for the GitHub release.
+- Rebuilt `dist/FoldDeskClock-debug.apk`; output size is 191,847 bytes with timestamp 2026-06-03 11:23 CST.
+- Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='4'`, and `versionName='0.2.2'`.
+- APK SHA256: `8E8ACD2564CE9288306196B475E89FB3B8B0A968511B64395CBE5D00AFEDC79B`.

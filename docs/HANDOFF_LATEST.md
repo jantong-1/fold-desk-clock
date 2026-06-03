@@ -6,47 +6,49 @@
 
 ## Last Session Goal
 
-Add the approved rounded launcher icon to the Android Fold Desk Clock app and sync the change to GitHub.
+Add a right-edge animated rainbow battery bar to the app, sync the approved version to GitHub, and publish release `v0.2.2`.
 
-## Completed
+## Completed Locally
 
-- Used the approved `fold-desk-clock-icon-original-rounded-outline-v3.png` image as the Android launcher icon source.
-- Generated standard Android launcher icon densities:
-  - `mipmap-mdpi` 48x48
-  - `mipmap-hdpi` 72x72
-  - `mipmap-xhdpi` 96x96
-  - `mipmap-xxhdpi` 144x144
-  - `mipmap-xxxhdpi` 192x192
-- Added both `ic_launcher.png` and `ic_launcher_round.png` for each density.
-- Updated `AndroidManifest.xml` to reference `@mipmap/ic_launcher` and `@mipmap/ic_launcher_round`.
-- Updated `docs/current_task.md` and `docs/11_dev_log.md` for this implementation round.
+- Added a thin right-edge battery bar in `web-preview/`.
+- Added matching Android Canvas rendering in `MainActivity.java`.
+- The bar fills from bottom to top, representing battery level from `0%` to `100%`.
+- The bar uses a vertical rainbow gradient with animated flow and fluorescent glow.
+- Web preview uses `navigator.getBattery()` when available and falls back to a full visual bar when unavailable.
+- Android reads battery level from `ACTION_BATTERY_CHANGED`.
+- Android color rendering was adjusted after phone screenshot feedback: the bar now uses segmented animated HSV stripes so it reads as rainbow on device instead of green.
+- The bar is pointer-transparent in the browser and does not block controls.
+- Bumped Android package metadata to `versionCode 4` / `versionName 0.2.2`.
 
 ## Modified Files
 
-- `android-app/app/src/main/AndroidManifest.xml`
-- `android-app/app/src/main/res/mipmap-mdpi/ic_launcher.png`
-- `android-app/app/src/main/res/mipmap-mdpi/ic_launcher_round.png`
-- `android-app/app/src/main/res/mipmap-hdpi/ic_launcher.png`
-- `android-app/app/src/main/res/mipmap-hdpi/ic_launcher_round.png`
-- `android-app/app/src/main/res/mipmap-xhdpi/ic_launcher.png`
-- `android-app/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png`
-- `android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher.png`
-- `android-app/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png`
-- `android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
-- `android-app/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png`
+- `web-preview/index.html`
+- `web-preview/styles.css`
+- `web-preview/app.js`
+- `android-app/app/build.gradle`
+- `android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java`
+- `build-apk.sh`
 - `docs/current_task.md`
 - `docs/11_dev_log.md`
 - `docs/HANDOFF_LATEST.md`
 
 ## Checks Run
 
-- `git status --short --branch`
-- Python PNG check for all launcher icon densities and transparent corners.
-- Python XML parse check for `AndroidManifest.xml`.
-- `git diff --check -- android-app/app/src/main/AndroidManifest.xml docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
+- `node --check web-preview/app.js`
+- `git diff --check -- web-preview/index.html web-preview/styles.css web-preview/app.js android-app/app/build.gradle android-app/app/src/main/java/com/ybblh2/folddeskclock/MainActivity.java build-apk.sh docs/current_task.md docs/11_dev_log.md docs/HANDOFF_LATEST.md`
 - `wsl bash -lc 'cd /mnt/d/Project/fold-desk-clock && ./build-apk.sh'`
-- Python `zipfile` check confirming 10 `ic_launcher` resources are packaged in `dist/FoldDeskClock-debug.apk`.
-- `aapt dump badging dist/FoldDeskClock-debug.apk`, confirming launcher icon resources for mdpi through xxhdpi.
+- `aapt dump badging dist/FoldDeskClock-debug.apk`
+- Browser visual QA at `http://127.0.0.1:8123/web-preview/index.html`
+
+## Browser QA Results
+
+- Digital page: rainbow bar appears at the far right inside the screen/glass area.
+- Bar width measured about `6.1px`.
+- Bar fill is anchored at the bottom.
+- Calendar button remains clickable.
+- Setup overlay remains usable.
+- Focus countdown starts and remains usable.
+- Browser page console had no relevant app errors.
 
 ## APK Output
 
@@ -58,22 +60,22 @@ WSL path:
 
 - `/mnt/d/Project/fold-desk-clock/dist/FoldDeskClock-debug.apk`
 
-Current APK:
+Current local APK:
 
-- Size: 188 KB
+- Size: 191,847 bytes
 - Package: `com.ybblh2.folddeskclock`
-- Version: `0.2.1`
-- Version code: `3`
-- Launcher icon resources: packaged under `res/mipmap-*-v4/ic_launcher.png`
+- Version: `0.2.2`
+- Version code: `4`
+- SHA256: `8E8ACD2564CE9288306196B475E89FB3B8B0A968511B64395CBE5D00AFEDC79B`
 
 ## GitHub Sync
 
-- Branch: `codex/android-launcher-icon`
-- Draft PR: `https://github.com/jantong-1/fold-desk-clock/pull/1`
+- Target branch: `main`
+- Target release tag: `v0.2.2`
 
 ## Working Tree Note
 
-There are pre-existing uncommitted `web-preview/` changes and an untracked `v0.2.1.jpg` in the local working tree. They were not modified as part of the launcher icon task.
+The local branch is still `codex/android-launcher-icon`. The working tree has this rainbow battery bar implementation plus an untracked `v0.2.1.jpg`.
 
 ## New Session Startup Instruction
 
