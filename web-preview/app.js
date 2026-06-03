@@ -20,13 +20,14 @@ const startFocusButton = document.getElementById("startFocusButton");
 const focusTime = document.getElementById("focusTime");
 const focusStatus = document.getElementById("focusStatus");
 const focusProgress = document.getElementById("focusProgress");
+const batteryFill = document.getElementById("batteryFill");
 const pauseButton = document.getElementById("pauseButton");
 const endButton = document.getElementById("endButton");
 const completionPanel = document.getElementById("completionPanel");
 const repeatButton = document.getElementById("repeatButton");
 const returnButton = document.getElementById("returnButton");
 const screenElement = document.querySelector(".screen");
-const sideInfo = document.querySelector(".side-info");
+
 const particleCanvas = document.getElementById("particleCanvas");
 const particleContext = particleCanvas.getContext("2d");
 
@@ -65,6 +66,28 @@ let isPaused = false;
 let particleDpr = 1;
 let particleAnimation = null;
 const clickParticles = [];
+
+function setBatteryLevel(level) {
+  const normalized = Math.min(1, Math.max(0, Number(level) || 0));
+  batteryFill.style.height = `${Math.round(normalized * 100)}%`;
+}
+
+function bindBatteryStatus() {
+  setBatteryLevel(1);
+
+  if (!("getBattery" in navigator)) {
+    return;
+  }
+
+  navigator.getBattery().then((battery) => {
+    const updateBattery = () => setBatteryLevel(battery.level);
+    updateBattery();
+    battery.addEventListener("levelchange", updateBattery);
+    battery.addEventListener("chargingchange", updateBattery);
+  }).catch(() => {
+    setBatteryLevel(1);
+  });
+}
 
 function pad(value) {
   return String(value).padStart(2, "0");
@@ -109,17 +132,7 @@ function renderSevenSegmentTime(value) {
   });
 }
 
-function syncReferenceLayout() {
-  const screenRect = screenElement.getBoundingClientRect();
-  const monthRect = calendarButton.getBoundingClientRect();
-  const focusRect = openSetupButton.getBoundingClientRect();
-  const dateLeft = monthRect.left - screenRect.left;
-  const dateWidth = focusRect.right - monthRect.left;
 
-  sideInfo.style.left = `${dateLeft}px`;
-  sideInfo.style.width = `${dateWidth}px`;
-  dateLabel.style.fontSize = `${Math.max(18, Math.min(34, dateWidth * 0.19))}px`;
-}
 
 function resizeParticleCanvas() {
   const rect = screenElement.getBoundingClientRect();
@@ -234,7 +247,12 @@ function showPage(pageName) {
   });
   digitalButton.classList.toggle("is-active", pageName === "digital");
   calendarButton.classList.toggle("is-active", pageName === "calendar");
-  document.querySelector(".display-controls").hidden = pageName === "focus";
+
+  // Show date label only on digital page
+  dateLabel.style.display = pageName === "digital" ? "inline-block" : "none";
+
+  // Controls are always visible to match Android
+  document.querySelector(".display-controls").hidden = false;
 }
 
 function updateClock() {
@@ -375,7 +393,6 @@ returnButton.addEventListener("click", endFocus);
 screenElement.addEventListener("pointerdown", spawnClickParticles);
 window.addEventListener("resize", () => {
   resizeParticleCanvas();
-  syncReferenceLayout();
 });
 
 quickDurations.addEventListener("click", (event) => {
@@ -413,5 +430,6 @@ buildCalendar();
 updateSelectedDuration();
 updateClock();
 resizeParticleCanvas();
-syncReferenceLayout();
+bindBatteryStatus();
+
 setInterval(updateClock, 1000);

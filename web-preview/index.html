@@ -11,17 +11,16 @@
       <div class="device-frame">
         <section class="screen" aria-live="polite">
           <canvas class="particle-canvas" id="particleCanvas" aria-hidden="true"></canvas>
+          <div class="battery-rail" aria-hidden="true">
+            <div class="battery-fill" id="batteryFill"></div>
+          </div>
 
           <div class="display-page digital-page is-active" data-page="digital">
             <div class="time-area">
               <div class="clock-status" id="digitalStatus">桌面时钟</div>
               <div class="hero-time seven-seg-time" id="digitalTime" aria-label="00:00:00"></div>
             </div>
-            <aside class="side-info" aria-label="clock details">
-              <div>
-                <strong id="dateLabel">WED&nbsp;&nbsp;5 / 6</strong>
-              </div>
-            </aside>
+
           </div>
 
           <div class="display-page calendar-page" data-page="calendar">
@@ -69,11 +68,14 @@
             </div>
           </div>
 
-          <nav class="display-controls" aria-label="preview controls">
-            <button class="icon-button is-active" type="button" id="digitalButton" aria-label="数字时钟">时</button>
-            <button class="icon-button" type="button" id="calendarButton" aria-label="日历时钟">月</button>
-            <button class="setup-button" type="button" id="openSetupButton">专注</button>
-          </nav>
+          <div class="top-controls-wrapper">
+            <span class="date-label" id="dateLabel">WED&nbsp;&nbsp;5 / 6</span>
+            <nav class="display-controls" aria-label="preview controls">
+              <button class="icon-button is-active" type="button" id="digitalButton" aria-label="数字时钟">时</button>
+              <button class="icon-button" type="button" id="calendarButton" aria-label="日历时钟">月</button>
+              <button class="setup-button" type="button" id="openSetupButton">专注</button>
+            </nav>
+          </div>
 
           <section class="setup-overlay" id="setupOverlay" aria-label="countdown setup" hidden>
             <div class="setup-panel">
