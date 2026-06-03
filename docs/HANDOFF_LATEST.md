@@ -70,8 +70,9 @@ Current local APK:
 
 ## GitHub Sync
 
-- Target branch: `main`
-- Target release tag: `v0.2.2`
+- GitHub `main` synced via PR `https://github.com/jantong-1/fold-desk-clock/pull/2`.
+- Release published: `https://github.com/jantong-1/fold-desk-clock/releases/tag/v0.2.2`.
+- Release tag: `v0.2.2`
 
 ## Working Tree Note
 

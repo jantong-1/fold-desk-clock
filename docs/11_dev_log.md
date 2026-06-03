@@ -149,3 +149,5 @@
 - Rebuilt `dist/FoldDeskClock-debug.apk`; output size is 191,847 bytes with timestamp 2026-06-03 11:23 CST.
 - Verified `aapt dump badging` reports package `com.ybblh2.folddeskclock`, `versionCode='4'`, and `versionName='0.2.2'`.
 - APK SHA256: `8E8ACD2564CE9288306196B475E89FB3B8B0A968511B64395CBE5D00AFEDC79B`.
+- Synced the rainbow battery bar changes to GitHub `main` via PR `https://github.com/jantong-1/fold-desk-clock/pull/2`.
+- Published GitHub release `v0.2.2`: `https://github.com/jantong-1/fold-desk-clock/releases/tag/v0.2.2`.

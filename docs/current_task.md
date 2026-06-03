@@ -2,7 +2,7 @@
 
 Last updated: 2026-06-03 CST
 
-Status: publishing to GitHub and preparing release.
+Status: completed; automated checks passed; GitHub main synced; release `v0.2.2` published.
 
 ## Task Name
 
